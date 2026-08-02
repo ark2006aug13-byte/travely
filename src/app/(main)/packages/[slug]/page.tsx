@@ -4,7 +4,7 @@ import { Suspense } from "react"
 import { prisma } from "@/lib/prisma"
 import PackageDetailsClient from "@/components/PackageDetailsClient"
 
-export const unstable_instant = { prefetch: "static" }
+export const unstable_instant = false
 
 export async function generateMetadata({
   params,
