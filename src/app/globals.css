@@ -17,15 +17,15 @@
   --text-secondary: #51647d;
   --text-muted: #8a9aae;
 
-  --accent: #0575e6;
-  --accent-hover: #005fc4;
-  --accent-deep: #073b7a;
-  --accent-bright: #2ab8ff;
-  --accent-soft: rgba(5, 117, 230, 0.1);
-  --accent-soft-hover: rgba(5, 117, 230, 0.16);
-  --accent-border: rgba(5, 117, 230, 0.22);
-  --accent-border-strong: rgba(5, 117, 230, 0.36);
-  --accent-gradient: linear-gradient(135deg, #0575e6 0%, #00b4ff 100%);
+  --accent: #0053e6;
+  --accent-hover: #0043cc;
+  --accent-deep: #002d99;
+  --accent-bright: #337cff;
+  --accent-soft: rgba(0, 83, 230, 0.06);
+  --accent-soft-hover: rgba(0, 83, 230, 0.12);
+  --accent-border: rgba(0, 83, 230, 0.15);
+  --accent-border-strong: rgba(0, 83, 230, 0.28);
+  --accent-gradient: linear-gradient(135deg, #0053e6 0%, #0088ff 100%);
 
   --success: #07835f;
   --success-soft: rgba(7, 131, 95, 0.1);
@@ -54,6 +54,9 @@
   --hero-gradient: radial-gradient(circle at 20% 20%, rgba(42, 184, 255, 0.22), transparent 34%), linear-gradient(135deg, #f8fbff 0%, #edf5ff 48%, #ffffff 100%);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 10px 30px rgba(31, 78, 121, 0.08);
   --shadow-lg: 0 22px 60px rgba(31, 78, 121, 0.16);
+
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
 }
 
 [data-theme="dark"] {
@@ -69,15 +72,15 @@
   --text-secondary: rgba(224, 238, 255, 0.68);
   --text-muted: rgba(224, 238, 255, 0.42);
 
-  --accent: #20a8ff;
-  --accent-hover: #56c4ff;
-  --accent-deep: #0862b2;
-  --accent-bright: #7dd8ff;
-  --accent-soft: rgba(32, 168, 255, 0.12);
-  --accent-soft-hover: rgba(32, 168, 255, 0.2);
-  --accent-border: rgba(32, 168, 255, 0.26);
-  --accent-border-strong: rgba(32, 168, 255, 0.42);
-  --accent-gradient: linear-gradient(135deg, #0a7ee8 0%, #24c6ff 100%);
+  --accent: #337cff;
+  --accent-hover: #5ea1ff;
+  --accent-deep: #004ecc;
+  --accent-bright: #80b3ff;
+  --accent-soft: rgba(51, 124, 255, 0.12);
+  --accent-soft-hover: rgba(51, 124, 255, 0.2);
+  --accent-border: rgba(51, 124, 255, 0.26);
+  --accent-border-strong: rgba(51, 124, 255, 0.42);
+  --accent-gradient: linear-gradient(135deg, #0053e6 0%, #337cff 100%);
 
   --success: #38d39f;
   --success-soft: rgba(56, 211, 159, 0.12);
@@ -104,6 +107,9 @@
   --hero-gradient: radial-gradient(circle at 18% 18%, rgba(32, 168, 255, 0.18), transparent 34%), linear-gradient(135deg, #07111f 0%, #0b1f35 54%, #07111f 100%);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.28), 0 14px 34px rgba(0, 0, 0, 0.22);
   --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.38);
+
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
 }
 
 * {
@@ -119,7 +125,7 @@ body {
     radial-gradient(circle at top left, var(--accent-soft), transparent 30rem),
     var(--bg);
   color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   transition: background-color 0.3s ease, color 0.3s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -190,3 +196,18 @@ textarea {
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
 }
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-body {
+  font-family: var(--font-sans);
+}
+
+/* Force native select option background and text colors to dynamically adapt with theme settings */
+select option {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text) !important;
+}
+

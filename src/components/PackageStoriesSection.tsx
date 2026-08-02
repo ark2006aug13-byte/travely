@@ -17,7 +17,7 @@ export default function PackageStoriesSection({ stories }: { stories: PackageSto
 
   return (
     <div>
-      <h2 className="text-xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-4">
+      <h2 className="text-xl font-bold text-[var(--text)] font-heading mb-4">
         Stories about this trip
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

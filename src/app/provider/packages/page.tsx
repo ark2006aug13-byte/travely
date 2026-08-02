@@ -30,7 +30,7 @@ export default async function ProviderPackagesPage() {
       <div className="h-5"></div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Packages</h1>
+          <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Packages</h1>
           <p className="text-[var(--text-secondary)] mt-1">{packages.length} package{packages.length !== 1 ? "s" : ""}</p>
         </div>
         <Link href="/provider/packages/new"
@@ -68,7 +68,7 @@ export default async function ProviderPackagesPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display'] mb-1">{pkg.title}</h3>
+                        <h3 className="text-[var(--text)] font-semibold font-heading mb-1">{pkg.title}</h3>
                         <p className="text-[var(--text-secondary)] text-xs">{pkg.destination}, {pkg.country} · {pkg.durationDays} days</p>
                       </div>
                       <span className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-xs font-medium ${

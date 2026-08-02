@@ -2,15 +2,15 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
-import { LayoutDashboard, Package, CalendarCheck, BarChart3, Settings, BookText } from "lucide-react"
+import { LayoutDashboard, Package, CalendarCheck, BarChart3, Settings, BookText, Tag } from "lucide-react"
 
 const navItems = [
   { href: "/provider", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/provider/packages", label: "Packages", icon: Package },
   { href: "/provider/bookings", label: "Bookings", icon: CalendarCheck },
   { href: "/provider/earnings", label: "Earnings", icon: BarChart3 },
-  { href: "/provider/settings", label: "Settings", icon: Settings },
   { href: "/provider/stories", label: "Stories", icon: BookText },
+  { href: "/provider/coupons", label: "Coupons", icon: Tag },
 ]
 
 export default async function ProviderLayout({
@@ -34,7 +34,7 @@ export default async function ProviderLayout({
           <div className="w-16 h-16 rounded-2xl bg-[var(--warning-soft)] border border-[color:var(--warning-border)] flex items-center justify-center mx-auto">
             <span className="text-2xl">⏳</span>
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">
+          <h1 className="text-2xl font-bold text-[var(--text)] font-heading">
             Application Under Review
           </h1>
           <p className="text-[var(--text-secondary)] text-sm">
@@ -52,7 +52,7 @@ export default async function ProviderLayout({
           <div className="w-16 h-16 rounded-2xl bg-[var(--danger-soft)] border border-[color:var(--danger-border)] flex items-center justify-center mx-auto">
             <span className="text-2xl">❌</span>
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">Access Restricted</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)] font-heading">Access Restricted</h1>
           <p className="text-[var(--text-secondary)] text-sm">
             Your provider account has been {provider.status.toLowerCase()}. Contact support for help.
           </p>

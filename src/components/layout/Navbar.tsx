@@ -1,16 +1,20 @@
-﻿"use client"
+"use client"
 
 import { useTheme } from "next-themes"
-import { Sun, Moon, Menu, X, ChevronDown, LogOut, User, BookOpen, LayoutDashboard, Building2, ShieldCheck } from "lucide-react"
+import { Sun, Moon, Menu, X, ChevronDown, LogOut, User, BookOpen, LayoutDashboard, Building2, ShieldCheck, Heart, ShoppingCart, Gift, Tag } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useSession, signOut } from "next-auth/react"
 import { usePathname } from "next/navigation"
+import { useCart, useWishlist } from "@/context/CartWishlistContext"
 
 export default function Navbar() {
   const { setTheme, resolvedTheme } = useTheme()
   const { data: session } = useSession()
   const pathname = usePathname()
+  const { cart } = useCart()
+  const { wishlist } = useWishlist()
+
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
@@ -36,7 +40,10 @@ export default function Navbar() {
   }, [pathname])
 
   const navLinks = [
+    { href: "/", label: "Home" },
     { href: "/packages", label: "Packages" },
+    { href: "/flights", label: "Flights", status: "Coming Soon" },
+    { href: "/hotels", label: "Hotels", status: "Coming Soon" },
     { href: "/destinations", label: "Destinations" },
     { href: "/stories", label: "Stories" },
     { href: "/about", label: "About" },
@@ -47,12 +54,12 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Wrapper added to create the separated floating effect. Increased top padding from top-4 to top-6/md:top-8 */}
+      {/* Floating rounded-full navbar */}
       <div className="fixed top-6 md:top-8 inset-x-0 z-[999] flex justify-center px-4 md:px-8 pointer-events-none transition-all duration-300">
-        <nav suppressHydrationWarning className={`pointer-events-auto w-full max-w-7xl flex items-center justify-between px-5 md:px-8 rounded-full transition-all duration-300 ${
+        <nav suppressHydrationWarning className={`pointer-events-auto w-full max-w-7xl flex items-center justify-between px-5 md:px-8 rounded-full border border-[var(--border)] transition-all duration-300 ${
           isScrolled
-            ? "bg-[var(--elevated)] backdrop-blur-xl border border-[var(--border)] shadow-[var(--shadow-lg)] py-3 md:py-3.5"
-            : "bg-transparent py-3 md:py-4"
+            ? "bg-[var(--elevated)] backdrop-blur-xl shadow-[var(--shadow-lg)] py-3 md:py-3.5"
+            : "bg-[var(--elevated)] backdrop-blur-md shadow-[var(--shadow)] py-3 md:py-4"
         }`}>
 
           {/* Logo - Increased wrapper size from h-10/w-10 to h-12/w-12 */}
@@ -64,7 +71,7 @@ export default function Navbar() {
                 className="h-full w-full object-contain"
               />
             </span>
-            <span className="text-2xl font-bold font-['Playfair_Display'] tracking-tight transition-colors text-[var(--text)] group-hover:text-[var(--accent)]">
+            <span className="text-2xl font-bold font-heading tracking-tight transition-colors text-[var(--text)] group-hover:text-[var(--accent)]">
               travely.
             </span>
           </Link>
@@ -75,13 +82,18 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium transition-all duration-200 ${
+                className={`relative text-sm font-medium transition-all duration-200 ${
                   isActive(link.href)
                     ? "text-[var(--accent)] font-semibold"
                     : "text-[var(--text-secondary)] hover:text-[var(--text)]"
                 }`}
               >
                 {link.label}
+                {link.status && (
+                  <span className="absolute -top-3.5 -right-7 px-1.5 py-0.5 text-[8px] font-bold text-white bg-[var(--accent)] rounded-full uppercase scale-[0.8] leading-none">
+                    Soon
+                  </span>
+                )}
               </Link>
             ))}
           </div>
@@ -89,13 +101,48 @@ export default function Navbar() {
           {/* Desktop Right Side */}
           <div className="hidden md:flex items-center gap-4">
             {mounted && (
-              <button
-                onClick={() => setTheme(isDark ? "light" : "dark")}
-                className="p-2.5 rounded-xl border border-[var(--border)] transition-all hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:shadow-[var(--shadow)]"
-                title="Toggle theme"
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+              <>
+                {/* Wishlist Link */}
+                {session && (
+                  <Link
+                    href="/wishlist"
+                    className="relative p-2.5 rounded-xl border border-[var(--border)] transition-all hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-red-500 hover:border-red-300"
+                    title="View Wishlist"
+                  >
+                    <Heart className="w-4 h-4" />
+                    {wishlist.length > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[8px] font-extrabold shadow-sm">
+                        {wishlist.length}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                {/* Cart Link */}
+                {session && (
+                  <Link
+                    href="/cart"
+                    className="relative p-2.5 rounded-xl border border-[var(--border)] transition-all hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent-border)]"
+                    title="View Cart"
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    {cart.length > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 flex items-center justify-center rounded-full bg-[var(--accent)] text-white text-[8px] font-extrabold shadow-sm">
+                        {cart.length}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                {/* Toggle theme */}
+                <button
+                  onClick={() => setTheme(isDark ? "light" : "dark")}
+                  className="p-2.5 rounded-xl border border-[var(--border)] transition-all hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent-border)] hover:shadow-[var(--shadow)] cursor-pointer"
+                  title="Toggle theme"
+                >
+                  {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              </>
             )}
 
             {session ? (
@@ -136,6 +183,7 @@ export default function Navbar() {
                       {[
                         { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
                         { href: "/bookings", icon: BookOpen, label: "My Bookings" },
+                        { href: "/dashboard/referrals", icon: Gift, label: "Refer & Earn" },
                         { href: "/profile", icon: User, label: "Profile Settings" },
                       ].map((item) => (
                         <Link key={item.href} href={item.href}
@@ -211,15 +259,50 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile: theme toggle + hamburger */}
+          {/* Mobile: theme toggle + wishlist + cart + hamburger */}
           <div className="md:hidden flex items-center gap-3">
             {mounted && (
-              <button
-                onClick={() => setTheme(isDark ? "light" : "dark")}
-                className="p-2 rounded-xl border border-[var(--border)] transition-all bg-[var(--surface)] text-[var(--text-secondary)]"
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+              <>
+                {/* Wishlist Mobile */}
+                {session && (
+                  <Link
+                    href="/wishlist"
+                    className="relative p-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
+                    onClick={() => setIsMobileOpen(false)}
+                  >
+                    <Heart className="w-4 h-4" />
+                    {wishlist.length > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center rounded-full bg-red-500 text-white text-[7px] font-extrabold shadow-sm">
+                        {wishlist.length}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                {/* Cart Mobile */}
+                {session && (
+                  <Link
+                    href="/cart"
+                    className="relative p-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
+                    onClick={() => setIsMobileOpen(false)}
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    {cart.length > 0 && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center rounded-full bg-[var(--accent)] text-white text-[7px] font-extrabold shadow-sm">
+                        {cart.length}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                {/* Theme toggle */}
+                <button
+                  onClick={() => setTheme(isDark ? "light" : "dark")}
+                  className="p-2 rounded-xl border border-[var(--border)] transition-all bg-[var(--surface)] text-[var(--text-secondary)]"
+                >
+                  {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              </>
             )}
             <button
               onClick={() => setIsMobileOpen(!isMobileOpen)}
@@ -238,7 +321,14 @@ export default function Navbar() {
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href}
                 className="flex items-center justify-between p-4 rounded-2xl bg-[var(--surface-2)] font-medium transition-colors text-[var(--text)] active:scale-[0.98]">
-                {link.label}
+                <span className="flex items-center gap-2">
+                  {link.label}
+                  {link.status && (
+                    <span className="px-1.5 py-0.5 text-[8px] font-bold text-white bg-[var(--accent)] rounded-full uppercase leading-none">
+                      Soon
+                    </span>
+                  )}
+                </span>
                 <ChevronDown className="w-4 h-4 -rotate-90 text-[var(--text-muted)]" />
               </Link>
             ))}
@@ -267,6 +357,7 @@ export default function Navbar() {
                   {[
                     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
                     { href: "/bookings", icon: BookOpen, label: "My Bookings" },
+                    { href: "/dashboard/referrals", icon: Gift, label: "Refer & Earn" },
                     { href: "/profile", icon: User, label: "Profile Settings" },
                   ].map((item) => (
                     <Link key={item.href} href={item.href}

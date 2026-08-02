@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Playfair_Display } from "next/font/google"
 import "./globals.css"
 import { SessionProvider } from "next-auth/react"
+import { CartWishlistProvider } from "@/context/CartWishlistContext"
 import Navbar from "@/components/layout/Navbar"
 import ChatWidget from "@/components/ChatWidget"
 
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
   description: "Book curated travel packages from trusted providers across India and beyond.",
 }
 
+export const unstable_instant = false
+
 export default function RootLayout({
   children,
 }: {
@@ -26,9 +29,11 @@ export default function RootLayout({
       <body className={`${playfair.variable} antialiased`}>
         <ThemeProvider>
           <SessionProvider>
-            <Navbar />
-            {children}
-            <ChatWidget/>
+            <CartWishlistProvider>
+              <Navbar />
+              {children}
+              <ChatWidget />
+            </CartWishlistProvider>
           </SessionProvider>
         </ThemeProvider>
       </body>

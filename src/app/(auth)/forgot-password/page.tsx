@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
           {!sent ? (
             <div className="space-y-6">
               <div className="space-y-3">
-                <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] leading-tight">
+                <h1 className="text-3xl font-bold text-[var(--text)] font-heading leading-tight">
                   Forgot password?
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
               <div className="w-20 h-20 rounded-full bg-[var(--accent-soft)] flex items-center justify-center mx-auto mb-6">
                 <Mail className="w-10 h-10 text-[var(--accent)]" />
               </div>
-              <h2 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">
+              <h2 className="text-3xl font-bold text-[var(--text)] font-heading">
                 Check your inbox
               </h2>
               <p className="text-[var(--text-secondary)] text-sm leading-relaxed max-w-[280px] mx-auto">

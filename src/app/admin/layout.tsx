@@ -1,13 +1,14 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { LayoutDashboard, Users, Building2, Package, ShieldCheck } from "lucide-react"
+import { LayoutDashboard, Users, Building2, Package, ShieldCheck, Tag } from "lucide-react"
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/providers", label: "Providers", icon: Building2 },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/packages", label: "Packages", icon: Package },
+  { href: "/admin/coupons", label: "Coupons", icon: Tag },
 ]
 
 export default async function AdminLayout({

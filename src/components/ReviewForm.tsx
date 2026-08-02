@@ -63,7 +63,7 @@ export default function ReviewForm({ packageId, bookingId, packageTitle, onSucce
   return (
     <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-5">
       <div>
-        <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display']">Write a Review</h3>
+        <h3 className="text-[var(--text)] font-semibold font-heading">Write a Review</h3>
         <p className="text-[var(--text-secondary)] text-sm mt-1">{packageTitle}</p>
       </div>
 

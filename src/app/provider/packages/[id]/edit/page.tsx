@@ -39,7 +39,7 @@ export default async function EditPackagePage({
           className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to packages
         </Link>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">
           Manage Package
         </h1>
         <p className="text-[var(--text-secondary)] mt-1">{pkg.title}</p>
@@ -53,7 +53,7 @@ export default async function EditPackagePage({
           )}
         </div>
         <div>
-          <h2 className="text-[var(--text)] font-semibold font-['Playfair_Display']">{pkg.title}</h2>
+          <h2 className="text-[var(--text)] font-semibold font-heading">{pkg.title}</h2>
           <p className="text-[var(--text-secondary)] text-sm">{pkg.destination}, {pkg.country}</p>
           <p className="text-[var(--text-secondary)] text-sm">{pkg.durationDays} days · ₹{Number(pkg.pricePerPerson).toLocaleString("en-IN")}/person</p>
         </div>

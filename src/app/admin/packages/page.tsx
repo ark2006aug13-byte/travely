@@ -23,7 +23,7 @@ export default async function AdminPackagesPage() {
     <div className="space-y-6">
       <div className="h-5"></div>
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Packages</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Packages</h1>
         <p className="text-[var(--text-secondary)] mt-1">{packages.length} total · {packages.filter(p => p.isActive).length} active</p>
       </div>
 
@@ -39,7 +39,7 @@ export default async function AdminPackagesPage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[var(--text)] font-semibold text-sm font-['Playfair_Display'] line-clamp-1">
+                  <h3 className="text-[var(--text)] font-semibold text-sm font-heading line-clamp-1">
                     {pkg.title}
                   </h3>
                   <p className="text-[var(--text-secondary)] text-xs">{pkg.provider.businessName}</p>

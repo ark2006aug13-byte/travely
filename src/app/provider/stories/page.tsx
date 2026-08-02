@@ -30,7 +30,7 @@ export default async function ProviderStoriesPage() {
       <div className="h-5"></div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] flex items-center gap-2">
+          <h1 className="text-3xl font-bold text-[var(--text)] font-heading flex items-center gap-2">
             <BookText className="w-7 h-7 text-[var(--accent)]" />
             Stories
           </h1>
@@ -63,7 +63,7 @@ export default async function ProviderStoriesPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display'] mb-1">{story.title}</h3>
+                      <h3 className="text-[var(--text)] font-semibold font-heading mb-1">{story.title}</h3>
                       <p className="text-[var(--accent)] text-xs font-medium flex items-center gap-1">
                         📦 {story.package.title}
                       </p>

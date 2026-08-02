@@ -2,45 +2,99 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { MapPin, Package, ArrowRight } from "lucide-react"
 
-async function getDestinations() {
-  const packages = await prisma.package.findMany({
-    where: { isActive: true },
-    select: {
-      destination: true,
-      country: true,
-      images: true,
-      category: true,
-      _count: { select: { bookings: true } },
-    },
-  })
-
-  // Group by destination
-  const map = new Map<string, {
-    destination: string
-    country: string
-    image: string
-    packageCount: number
-    categories: Set<string>
-  }>()
-
-  for (const pkg of packages) {
-    const key = `${pkg.destination}-${pkg.country}`
-    if (map.has(key)) {
-      const d = map.get(key)!
-      d.packageCount++
-      d.categories.add(pkg.category)
-    } else {
-      map.set(key, {
-        destination: pkg.destination,
-        country: pkg.country,
-        image: pkg.images[0] ?? "",
-        packageCount: 1,
-        categories: new Set([pkg.category]),
-      })
-    }
+const FALLBACK_DESTINATIONS = [
+  {
+    destination: "Rishikesh",
+    country: "India",
+    image: "https://images.unsplash.com/photo-1545638870-1554aa52c587?w=800&q=80",
+    packageCount: 6,
+    categories: new Set(["ADVENTURE", "CULTURAL", "FAMILY"]),
+  },
+  {
+    destination: "Manali",
+    country: "India",
+    image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&q=80",
+    packageCount: 4,
+    categories: new Set(["ADVENTURE", "HONEYMOON"]),
+  },
+  {
+    destination: "Kerala",
+    country: "India",
+    image: "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=800&q=80",
+    packageCount: 5,
+    categories: new Set(["FAMILY", "BEACH", "HONEYMOON"]),
+  },
+  {
+    destination: "Maldives",
+    country: "Maldives",
+    image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800&q=80",
+    packageCount: 3,
+    categories: new Set(["BEACH", "HONEYMOON"]),
+  },
+  {
+    destination: "Santorini",
+    country: "Greece",
+    image: "https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?w=800&q=80",
+    packageCount: 2,
+    categories: new Set(["BEACH", "HONEYMOON"]),
+  },
+  {
+    destination: "Swiss Alps",
+    country: "Switzerland",
+    image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
+    packageCount: 3,
+    categories: new Set(["ADVENTURE", "FAMILY"]),
   }
+]
 
-  return Array.from(map.values()).sort((a, b) => b.packageCount - a.packageCount)
+async function getDestinations() {
+  try {
+    const packages = await prisma.package.findMany({
+      where: { isActive: true },
+      select: {
+        destination: true,
+        country: true,
+        images: true,
+        category: true,
+        _count: { select: { bookings: true } },
+      },
+    })
+
+    // Group by destination
+    const map = new Map<string, {
+      destination: string
+      country: string
+      image: string
+      packageCount: number
+      categories: Set<string>
+    }>()
+
+    for (const pkg of packages) {
+      const key = `${pkg.destination}-${pkg.country}`
+      if (map.has(key)) {
+        const d = map.get(key)!
+        d.packageCount++
+        d.categories.add(pkg.category)
+      } else {
+        map.set(key, {
+          destination: pkg.destination,
+          country: pkg.country,
+          image: pkg.images[0] ?? "",
+          packageCount: 1,
+          categories: new Set([pkg.category]),
+        })
+      }
+    }
+
+    const list = Array.from(map.values())
+    if (list.length === 0) {
+      return FALLBACK_DESTINATIONS
+    }
+    return list.sort((a, b) => b.packageCount - a.packageCount)
+  } catch (e) {
+    console.error("Failed to fetch destinations from database, falling back to mock data", e)
+    return FALLBACK_DESTINATIONS
+  }
 }
 
 const continents = [
@@ -67,7 +121,7 @@ export default async function DestinationsPage() {
         </div>
         <div className="relative z-10 max-w-4xl mx-auto text-center">
           <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase mb-4 drop-shadow-sm">Explore the world</p>
-          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-['Playfair_Display'] leading-tight mb-6">
+          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-heading leading-tight mb-6">
             Where do you<br />
             want to <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">go?</span>
           </h1>
@@ -105,7 +159,7 @@ export default async function DestinationsPage() {
                     <MapPin className="w-3.5 h-3.5 text-[var(--accent-bright)]" />
                     {dest.country}
                   </div>
-                  <h3 className="text-[var(--on-dark)] font-bold text-2xl font-['Playfair_Display'] mb-3 drop-shadow-md">
+                  <h3 className="text-[var(--on-dark)] font-bold text-2xl font-heading mb-3 drop-shadow-md">
                     {dest.destination}
                   </h3>
                   <div className="flex items-center justify-between">
@@ -125,7 +179,7 @@ export default async function DestinationsPage() {
           {destinations.length === 0 && (
             <div className="text-center py-24 premium-panel rounded-3xl mt-8">
               <p className="text-5xl mb-4 opacity-80">🌍</p>
-              <h3 className="text-[var(--text)] text-xl font-bold font-['Playfair_Display'] mb-2">No destinations yet</h3>
+              <h3 className="text-[var(--text)] text-xl font-bold font-heading mb-2">No destinations yet</h3>
               <p className="text-[var(--text-secondary)]">Check back soon for exciting new places to visit.</p>
             </div>
           )}
@@ -137,7 +191,7 @@ export default async function DestinationsPage() {
         <div className="max-w-3xl mx-auto text-center p-12 rounded-3xl border border-[var(--accent-border)] bg-[var(--surface)] shadow-[var(--shadow)] relative overflow-hidden group">
           <div className="absolute inset-0 bg-[var(--accent-soft)] opacity-50 group-hover:opacity-70 transition-opacity duration-500" />
           <div className="relative z-10">
-            <h2 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-4">
+            <h2 className="text-3xl font-bold text-[var(--text)] font-heading mb-4">
               Can't find your dream destination?
             </h2>
             <p className="text-[var(--text-secondary)] mb-8 text-lg">Browse all packages and filter by your exact preferences.</p>

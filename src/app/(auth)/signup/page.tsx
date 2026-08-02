@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Phone } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { useForm } from "react-hook-form"
@@ -15,6 +15,7 @@ const signupSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   confirmPassword: z.string(),
+  referralCode: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -24,6 +25,9 @@ type SignupForm = z.infer<typeof signupSchema>
 
 export default function SignupPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const refParam = searchParams.get("ref") || ""
+
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -32,10 +36,20 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
+    defaultValues: {
+      referralCode: refParam,
+    }
   })
+
+  useEffect(() => {
+    if (refParam) {
+      setValue("referralCode", refParam)
+    }
+  }, [refParam, setValue])
 
   const onSubmit = async (data: SignupForm) => {
     setError("")
@@ -47,6 +61,7 @@ export default function SignupPage() {
           name: data.name,
           email: data.email,
           password: data.password,
+          referralCode: data.referralCode,
         }),
       })
 
@@ -105,7 +120,7 @@ export default function SignupPage() {
               <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase drop-shadow-sm">
                 Start your journey
               </p>
-              <h2 className="text-5xl lg:text-6xl font-bold text-[var(--text)] leading-tight font-['Playfair_Display']">
+              <h2 className="text-5xl lg:text-6xl font-bold text-[var(--text)] leading-tight font-heading">
                 Every trip<br />
                 begins with<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">a step.</span>
@@ -141,7 +156,7 @@ export default function SignupPage() {
           <div className="h-10 lg:hidden mb-8" />
 
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">
+            <h1 className="text-4xl font-bold text-[var(--text)] font-heading">
               Create account
             </h1>
             <p className="text-[var(--text-secondary)] text-lg">Join Travely and start exploring</p>
@@ -208,6 +223,19 @@ export default function SignupPage() {
               />
               {errors.email && (
                 <p className="text-[var(--danger)] text-xs font-medium ml-1 mt-1">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[var(--text-secondary)] text-sm font-medium ml-1">Referral Code (Optional)</label>
+              <input
+                {...register("referralCode")}
+                type="text"
+                placeholder="E.g. JOHN-1234"
+                className="w-full px-4 py-3.5 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:bg-[var(--surface)] hover:border-[var(--border-strong)] transition-all duration-300 shadow-sm focus:shadow-[var(--shadow)]"
+              />
+              {errors.referralCode && (
+                <p className="text-[var(--danger)] text-xs font-medium ml-1 mt-1">{errors.referralCode.message}</p>
               )}
             </div>
 

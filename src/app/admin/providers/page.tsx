@@ -77,7 +77,7 @@ export default async function AdminProvidersPage() {
     <div className="space-y-8">
       <div className="h-5"></div>
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Providers</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Providers</h1>
         <p className="text-[var(--text-secondary)] mt-1">{providers.length} total · {pending.length} pending</p>
       </div>
 

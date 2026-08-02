@@ -1,4 +1,4 @@
-﻿import Link from "next/link"
+import Link from "next/link"
 import { Shield, Star, Headphones, CreditCard, ArrowRight, Users, Package, Globe } from "lucide-react"
 
 export default function AboutPage() {
@@ -41,7 +41,7 @@ export default function AboutPage() {
         </div>
         <div className="relative z-10 max-w-4xl mx-auto text-center">
           <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase mb-4 drop-shadow-sm">Our story</p>
-          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-['Playfair_Display'] leading-tight mb-6">
+          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-heading leading-tight mb-6">
             We believe travel<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">
               changes lives.
@@ -66,7 +66,7 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center mx-auto mb-4 text-[var(--accent)] group-hover:scale-110 transition-transform duration-300">
                 {stat.icon}
               </div>
-              <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+              <p className="text-3xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
               <p className="text-[var(--text-secondary)] text-sm mt-1 font-medium">{stat.label}</p>
             </div>
           ))}
@@ -79,7 +79,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div>
               <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase mb-4 drop-shadow-sm">Our mission</p>
-              <h2 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-6 leading-tight">
+              <h2 className="text-4xl font-bold text-[var(--text)] font-heading mb-6 leading-tight">
                 Making great travel experiences accessible to all
               </h2>
               <div className="space-y-4 text-[var(--text-secondary)] leading-relaxed">
@@ -111,7 +111,7 @@ export default function AboutPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
             <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase mb-4 drop-shadow-sm">What we stand for</p>
-            <h2 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">Our values</h2>
+            <h2 className="text-4xl font-bold text-[var(--text)] font-heading">Our values</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {values.map((val) => (
@@ -119,7 +119,7 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center mb-5">
                   {val.icon}
                 </div>
-                <h3 className="text-[var(--text)] font-bold text-xl font-['Playfair_Display'] mb-3">{val.title}</h3>
+                <h3 className="text-[var(--text)] font-bold text-xl font-heading mb-3">{val.title}</h3>
                 <p className="text-[var(--text-secondary)] text-sm leading-relaxed">{val.desc}</p>
               </div>
             ))}
@@ -132,15 +132,15 @@ export default function AboutPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
             <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase mb-4 drop-shadow-sm">The people</p>
-            <h2 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">Meet the team</h2>
+            <h2 className="text-4xl font-bold text-[var(--text)] font-heading">Meet the team</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
             {team.map((member) => (
               <div key={member.name} className="p-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] hover:shadow-[var(--shadow)] transition-shadow duration-300 text-center">
                 <div className="w-20 h-20 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center mx-auto mb-5 shadow-sm">
-                  <span className="text-[var(--accent)] text-3xl font-bold font-['Playfair_Display']">{member.initial}</span>
+                  <span className="text-[var(--accent)] text-3xl font-bold font-heading">{member.initial}</span>
                 </div>
-                <h3 className="text-[var(--text)] font-bold text-lg font-['Playfair_Display']">{member.name}</h3>
+                <h3 className="text-[var(--text)] font-bold text-lg font-heading">{member.name}</h3>
                 <p className="text-[var(--text-secondary)] text-sm mt-1.5 font-medium">{member.role}</p>
               </div>
             ))}
@@ -153,7 +153,7 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto text-center p-12 md:p-16 rounded-[2.5rem] border border-[var(--accent-border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] relative overflow-hidden group">
           <div className="absolute inset-0 bg-[var(--accent-soft)] opacity-60 group-hover:opacity-80 transition-opacity duration-500" />
           <div className="relative z-10">
-            <h2 className="text-4xl md:text-5xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-6 leading-tight">
+            <h2 className="text-4xl md:text-5xl font-bold text-[var(--text)] font-heading mb-6 leading-tight">
               Ready to start your journey?
             </h2>
             <p className="text-[var(--text-secondary)] mb-10 text-lg">Join thousands of travelers who trust Travely for their adventures.</p>

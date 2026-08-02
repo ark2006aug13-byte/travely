@@ -50,7 +50,7 @@ export default async function BookingsPage() {
     <div className="min-h-screen bg-[var(--bg)] pt-24">
       <div className="max-w-4xl mx-auto px-6 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-2">My Bookings</h1>
+          <h1 className="text-4xl font-bold text-[var(--text)] font-heading mb-2">My Bookings</h1>
           <p className="text-[var(--text-secondary)]">{bookings.length} booking{bookings.length !== 1 ? "s" : ""}</p>
         </div>
 
@@ -79,7 +79,7 @@ export default async function BookingsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display'] line-clamp-1">{booking.package.title}</h3>
+                        <h3 className="text-[var(--text)] font-semibold font-heading line-clamp-1">{booking.package.title}</h3>
                         <span className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-xs font-medium ${statusColors[booking.status]}`}>
                           {booking.status.charAt(0) + booking.status.slice(1).toLowerCase()}
                         </span>

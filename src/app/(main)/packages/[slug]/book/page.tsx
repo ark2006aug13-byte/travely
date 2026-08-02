@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useState, useEffect, Suspense } from "react"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import Link from "next/link"
-import { ArrowLeft, Calendar, Users, Clock, MapPin, Star, Loader2, Check } from "lucide-react"
+import { ArrowLeft, Calendar, Users, Clock, MapPin, Star, Loader2, Check, Tag } from "lucide-react"
 
 type AvailableDate = {
   id: string
@@ -29,11 +29,15 @@ type Package = {
   provider: { businessName: string }
 }
 
-export default function BookingPage() {
+function BookingPageContent() {
   const params = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { data: session, status } = useSession()
   const slug = params.slug as string
+
+  const dateIdParam = searchParams ? searchParams.get("dateId") : null
+  const travelersParam = searchParams ? searchParams.get("travelers") : null
 
   const [pkg, setPkg] = useState<Package | null>(null)
   const [loading, setLoading] = useState(true)
@@ -43,11 +47,24 @@ export default function BookingPage() {
   const [isBooking, setIsBooking] = useState(false)
   const [error, setError] = useState("")
 
+  // Promo, bank offer, wallet states
+  const [couponInput, setCouponInput] = useState("")
+  const [appliedCoupon, setAppliedCoupon] = useState("")
+  const [promoError, setPromoError] = useState("")
+  const [promoSuccess, setPromoSuccess] = useState("")
+  const [bankOffers, setBankOffers] = useState<any[]>([])
+  const [selectedBankOfferId, setSelectedBankOfferId] = useState("")
+  const [applyWallet, setApplyWallet] = useState(false)
+  const [walletBalance, setWalletBalance] = useState(0)
+  const [availableCoupons, setAvailableCoupons] = useState<any[]>([])
+
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push(`/login?callbackUrl=/packages/${slug}/book`)
+      const dateQuery = dateIdParam ? `&dateId=${dateIdParam}` : ""
+      const travelersQuery = travelersParam ? `&travelers=${travelersParam}` : ""
+      router.push(`/login?callbackUrl=/packages/${slug}/book?${dateQuery}${travelersQuery}`)
     }
-  }, [status, router, slug])
+  }, [status, router, slug, dateIdParam, travelersParam])
 
   useEffect(() => {
     async function fetchPackage() {
@@ -59,9 +76,145 @@ export default function BookingPage() {
     fetchPackage()
   }, [slug])
 
-  const totalAmount = pkg ? pkg.pricePerPerson * travelers : 0
-  const platformFee = Math.round(totalAmount * 0.02) // 2% platform fee
-  const grandTotal = totalAmount + platformFee
+  // Fetch Wallet Balance
+  useEffect(() => {
+    async function getWallet() {
+      try {
+        const res = await fetch("/api/user/wallet")
+        if (res.ok) {
+          const data = await res.json()
+          setWalletBalance(data.balance)
+        }
+      } catch (err) {
+        console.error("Wallet loading error:", err)
+      }
+    }
+    if (status === "authenticated") {
+      getWallet()
+    }
+  }, [status])
+
+  // Fetch Available Coupons for this Package
+  useEffect(() => {
+    async function getAvailableCoupons() {
+      if (!pkg) return
+      try {
+        const res = await fetch(`/api/coupons/available?packageId=${pkg.id}`)
+        if (res.ok) {
+          const data = await res.json()
+          setAvailableCoupons(data.coupons || [])
+        }
+      } catch (err) {
+        console.error("Coupons loading error:", err)
+      }
+    }
+    getAvailableCoupons()
+  }, [pkg])
+
+  // Pre-fill selectedDate and travelers count from query parameters
+  useEffect(() => {
+    if (pkg) {
+      if (dateIdParam) {
+        const match = pkg.availableDates.find((d) => d.id === dateIdParam)
+        if (match) setSelectedDate(match)
+      } else if (pkg.availableDates.length > 0 && !selectedDate) {
+        setSelectedDate(pkg.availableDates[0])
+      }
+
+      if (travelersParam) {
+        const val = parseInt(travelersParam, 10)
+        if (!isNaN(val) && val > 0) setTravelers(val)
+      }
+    }
+  }, [pkg, dateIdParam, travelersParam])
+
+  // Run dynamic calculation on checkout modifiers
+  useEffect(() => {
+    async function calculatePricing() {
+      if (!pkg) return
+      try {
+        const res = await fetch("/api/coupons/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: appliedCoupon || undefined,
+            packageId: pkg.id,
+            travelers,
+            pricePerPerson: pkg.pricePerPerson,
+            bankOfferId: selectedBankOfferId || undefined,
+            applyWallet
+          })
+        })
+        const data = await res.json()
+        if (res.ok) {
+          setBreakdown(data.breakdown)
+          if (data.bankOffers) {
+            setBankOffers(data.bankOffers)
+          }
+        }
+      } catch (err) {
+        console.error("Pricing breakdown calculation error:", err)
+      }
+    }
+    calculatePricing()
+  }, [pkg, travelers, appliedCoupon, selectedBankOfferId, applyWallet])
+
+  const handleApplyCoupon = async () => {
+    if (!pkg) return
+    setPromoError("")
+    setPromoSuccess("")
+    
+    if (!couponInput) {
+      setAppliedCoupon("")
+      return
+    }
+
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: couponInput,
+          packageId: pkg.id,
+          travelers,
+          pricePerPerson: pkg.pricePerPerson
+        })
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        setPromoError(data.error || "Invalid coupon code")
+      } else {
+        setAppliedCoupon(couponInput.toUpperCase())
+        setPromoSuccess(`Coupon "${couponInput.toUpperCase()}" applied successfully!`)
+      }
+    } catch (err) {
+      setPromoError("Failed to validate coupon code.")
+    }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon("")
+    setCouponInput("")
+    setPromoSuccess("")
+    setPromoError("")
+  }
+
+  const handleSelectCoupon = (code: string) => {
+    setCouponInput(code)
+    setAppliedCoupon(code)
+    setPromoSuccess(`Coupon "${code}" applied successfully!`)
+    setPromoError("")
+  }
+
+  const [breakdown, setBreakdown] = useState({
+    basePrice: 0,
+    promoDiscount: 0,
+    bankOfferDiscount: 0,
+    walletOffset: 0,
+    platformFee: 0,
+    grandTotal: 0
+  })
 
   const formatPrice = (price: number) =>
     `₹${price.toLocaleString("en-IN")}`
@@ -91,7 +244,10 @@ export default function BookingPage() {
           availableDateId: selectedDate.id,
           travelers,
           notes,
-          totalAmount: grandTotal,
+          totalAmount: breakdown.grandTotal,
+          couponCode: appliedCoupon || undefined,
+          bankOfferId: selectedBankOfferId || undefined,
+          applyWallet
         }),
       })
 
@@ -109,7 +265,7 @@ export default function BookingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bookingId: bookingData.bookingId,
-          amount: grandTotal,
+          amount: breakdown.grandTotal,
         }),
       })
 
@@ -197,7 +353,7 @@ export default function BookingPage() {
             Back to package
           </Link>
 
-          <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-8">
+          <h1 className="text-3xl font-bold text-[var(--text)] font-heading mb-8">
             Complete your booking
           </h1>
 
@@ -214,7 +370,7 @@ export default function BookingPage() {
                   )}
                 </div>
                 <div>
-                  <h2 className="text-[var(--text)] font-semibold font-['Playfair_Display'] mb-1">{pkg.title}</h2>
+                  <h2 className="text-[var(--text)] font-semibold font-heading mb-1">{pkg.title}</h2>
                   <div className="flex items-center gap-3 text-[var(--text-secondary)] text-xs">
                     <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{pkg.destination}</span>
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{pkg.durationDays} days</span>
@@ -310,25 +466,155 @@ export default function BookingPage() {
               )}
             </div>
 
-            {/* ── Right: Price Summary ── */}
-            <div className="lg:col-span-2">
+            {/* ── Right: Price Summary & Discount Box ── */}
+            <div className="lg:col-span-2 space-y-6">
+              
+              {/* Discount Entry */}
+              <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
+                <h3 className="text-[var(--text)] font-semibold font-heading flex items-center gap-1.5 text-sm">
+                  <Tag className="w-4 h-4 text-[var(--accent)]" /> Offers & Promotions
+                </h3>
+
+                {/* Promo Code Input */}
+                <div className="space-y-2">
+                  <label className="text-[11px] text-[var(--text-secondary)] font-semibold uppercase">Coupon Code</label>
+                  {!appliedCoupon ? (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="E.g. TRAVELY500"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value)}
+                        className="flex-1 px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCoupon}
+                        className="px-4 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-xs">
+                      <span className="font-mono font-bold text-green-600">{appliedCoupon}</span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="text-red-500 hover:text-red-600 font-semibold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+
+                  {promoError && <p className="text-[10px] text-[var(--danger)] font-medium">{promoError}</p>}
+                  {promoSuccess && <p className="text-[10px] text-green-600 font-medium">{promoSuccess}</p>}
+                </div>
+
+                {/* List of Available Vouchers inside checkout page */}
+                {availableCoupons.length > 0 && !appliedCoupon && (
+                  <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+                    <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Applicable Coupons</label>
+                    <div className="grid grid-cols-1 gap-2">
+                      {availableCoupons.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => handleSelectCoupon(c.code)}
+                          className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)] hover:bg-[var(--surface-3)] transition-all text-left flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <div>
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] text-[9px] font-mono font-bold">
+                              {c.code}
+                            </span>
+                            <p className="text-[10px] font-bold text-[var(--text)] mt-1">{c.title}</p>
+                          </div>
+                          <span className="text-[9px] font-bold text-green-600">
+                            Apply
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bank Offers Dropdown */}
+                {bankOffers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] text-[var(--text-secondary)] font-semibold uppercase">Bank Offers</label>
+                    <select
+                      value={selectedBankOfferId}
+                      onChange={(e) => setSelectedBankOfferId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
+                    >
+                      <option value="">Select a Bank Offer</option>
+                      {bankOffers.map((offer) => (
+                        <option key={offer.id} value={offer.id}>
+                          {offer.bankName} - {offer.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Wallet Applied */}
+                {walletBalance > 0 && (
+                  <div className="pt-2 border-t border-[var(--border)]">
+                    <label className="flex items-center gap-2.5 text-xs text-[var(--text)] font-semibold cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={applyWallet}
+                        onChange={(e) => setApplyWallet(e.target.checked)}
+                        className="w-4 h-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                      />
+                      Use Wallet Balance (₹{walletBalance.toLocaleString("en-IN")})
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Price Summary */}
               <div className="sticky top-28 p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] space-y-5">
-                <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display']">Price Summary</h3>
+                <h3 className="text-[var(--text)] font-semibold font-heading">Price Summary</h3>
 
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
                     <span className="text-[var(--text-secondary)]">
                       {formatPrice(pkg.pricePerPerson)} × {travelers} traveler{travelers > 1 ? "s" : ""}
                     </span>
-                    <span className="text-[var(--text)]">{formatPrice(totalAmount)}</span>
+                    <span className="text-[var(--text)]">{formatPrice(breakdown.basePrice)}</span>
                   </div>
+
+                  {breakdown.promoDiscount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Promo Discount</span>
+                      <span>-{formatPrice(breakdown.promoDiscount)}</span>
+                    </div>
+                  )}
+
+                  {breakdown.bankOfferDiscount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Bank Offer Discount</span>
+                      <span>-{formatPrice(breakdown.bankOfferDiscount)}</span>
+                    </div>
+                  )}
+
+                  {breakdown.walletOffset > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Wallet Offset</span>
+                      <span>-{formatPrice(breakdown.walletOffset)}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-sm">
                     <span className="text-[var(--text-secondary)]">Platform fee (2%)</span>
-                    <span className="text-[var(--text)]">{formatPrice(platformFee)}</span>
+                    <span className="text-[var(--text)]">{formatPrice(breakdown.platformFee)}</span>
                   </div>
+
                   <div className="pt-3 border-t border-[var(--border)] flex justify-between">
                     <span className="text-[var(--text)] font-semibold">Total</span>
-                    <span className="text-[var(--text)] font-bold text-xl">{formatPrice(grandTotal)}</span>
+                    <span className="text-[var(--text)] font-bold text-xl">{formatPrice(breakdown.grandTotal)}</span>
                   </div>
                 </div>
 
@@ -354,12 +640,12 @@ export default function BookingPage() {
                 <button
                   onClick={handleBooking}
                   disabled={isBooking || !selectedDate}
-                  className="w-full py-4 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isBooking ? (
                     <><Loader2 className="w-4 h-4 animate-spin" />Processing...</>
                   ) : (
-                    `Pay ${formatPrice(grandTotal)}`
+                    `Pay ${formatPrice(breakdown.grandTotal)}`
                   )}
                 </button>
 
@@ -367,10 +653,23 @@ export default function BookingPage() {
                   Secured by Razorpay. Test mode active.
                 </p>
               </div>
+
             </div>
           </div>
         </div>
       </div>
     </>
+  )
+}
+
+export default function BookingPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[var(--bg)] pt-24 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+      </div>
+    }>
+      <BookingPageContent />
+    </Suspense>
   )
 }

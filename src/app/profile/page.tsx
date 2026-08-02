@@ -94,7 +94,7 @@ export default function ProfilePage() {
       <div className="max-w-2xl mx-auto px-6 py-8 space-y-6">
 
         <div>
-          <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">Profile</h1>
+          <h1 className="text-4xl font-bold text-[var(--text)] font-heading">Profile</h1>
           <p className="text-[var(--text-secondary)] mt-1">Manage your account details</p>
         </div>
 
@@ -104,7 +104,7 @@ export default function ProfilePage() {
             {session?.user?.image ? (
               <img src={session.user.image} alt="" className="w-full h-full object-cover" />
             ) : (
-              <span className="text-[var(--accent)] text-2xl font-bold font-['Playfair_Display']">
+              <span className="text-[var(--accent)] text-2xl font-bold font-heading">
                 {session?.user?.name?.[0]?.toUpperCase() ?? "U"}
               </span>
             )}

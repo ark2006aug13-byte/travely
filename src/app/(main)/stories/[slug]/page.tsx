@@ -53,7 +53,7 @@ export default async function StoryDetailPage({
             <p className="text-white/70 text-sm font-medium mb-2 flex items-center gap-1.5">
               <MapPin className="w-4 h-4" /> {story.package.destination}, {story.package.country}
             </p>
-            <h1 className="text-3xl md:text-5xl font-bold text-white font-['Playfair_Display'] leading-tight">
+            <h1 className="text-3xl md:text-5xl font-bold text-white font-heading leading-tight">
               {story.title}
             </h1>
           </div>
@@ -110,7 +110,7 @@ export default async function StoryDetailPage({
               )}
             </div>
             <div className="flex-1">
-              <h3 className="text-[var(--text)] font-bold text-xl font-['Playfair_Display'] mb-2 group-hover:text-[var(--accent)] transition-colors">
+              <h3 className="text-[var(--text)] font-bold text-xl font-heading mb-2 group-hover:text-[var(--accent)] transition-colors">
                 {story.package.title}
               </h3>
               <div className="flex items-center gap-4 text-[var(--text-secondary)] text-sm mb-3">

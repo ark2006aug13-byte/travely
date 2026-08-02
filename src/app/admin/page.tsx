@@ -63,7 +63,7 @@ export default async function AdminPage() {
     <div className="space-y-8">
       <div className="h-5"></div>
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Admin Overview</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Admin Overview</h1>
         <p className="text-[var(--text-secondary)] mt-1">Platform statistics and pending actions</p>
       </div>
 
@@ -99,7 +99,7 @@ export default async function AdminPage() {
             <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-3`}>
               <stat.icon className={`w-5 h-5 ${stat.color}`} />
             </div>
-            <p className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+            <p className="text-2xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
             <p className="text-[var(--text-secondary)] text-xs mt-1">{stat.label}</p>
           </Link>
         ))}

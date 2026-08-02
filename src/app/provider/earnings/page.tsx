@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { DollarSign, TrendingUp, CalendarCheck } from "lucide-react"
+import { IndianRupee, TrendingUp, CalendarCheck } from "lucide-react"
 
 export default async function ProviderEarningsPage() {
   const session = await auth()
@@ -39,7 +39,7 @@ export default async function ProviderEarningsPage() {
       <div className="h-5"></div>
       
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Earnings</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Earnings</h1>
         <p className="text-[var(--text-secondary)] mt-1">Overview of your revenue from confirmed bookings.</p>
       </div>
 
@@ -48,11 +48,11 @@ export default async function ProviderEarningsPage() {
         <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
-              <DollarSign className="w-5 h-5" />
+              <IndianRupee className="w-5 h-5" />
             </div>
             <p className="text-[var(--text-secondary)] text-sm">Total Revenue</p>
           </div>
-          <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">{formatPrice(totalRevenue)}</p>
+          <p className="text-3xl font-bold text-[var(--text)] font-heading">{formatPrice(totalRevenue)}</p>
         </div>
         <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center gap-3 mb-2">
@@ -61,7 +61,7 @@ export default async function ProviderEarningsPage() {
             </div>
             <p className="text-[var(--text-secondary)] text-sm">Total Paid Bookings</p>
           </div>
-          <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">{totalBookings}</p>
+          <p className="text-3xl font-bold text-[var(--text)] font-heading">{totalBookings}</p>
         </div>
       </div>
 
@@ -80,7 +80,7 @@ export default async function ProviderEarningsPage() {
                     {new Date(booking.createdAt).toLocaleDateString("en-IN")} • {booking.status}
                   </p>
                 </div>
-                <p className="text-[var(--text)] font-semibold font-['Playfair_Display']">
+                <p className="text-[var(--text)] font-semibold font-heading">
                   +{formatPrice(Number(booking.totalAmount))}
                 </p>
               </div>
