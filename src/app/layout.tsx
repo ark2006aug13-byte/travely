@@ -15,6 +15,9 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: "Travely — Discover Your Next Adventure",
   description: "Book curated travel packages from trusted providers across India and beyond.",
+  icons: {
+    icon: "/travely-logo.png",
+  },
 }
 
 export const unstable_instant = false
