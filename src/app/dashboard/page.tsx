@@ -64,7 +64,7 @@ export default async function DashboardPage() {
         {/* Welcome */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">
+            <h1 className="text-4xl font-bold text-[var(--text)] font-heading">
               Hey, {session.user.name?.split(" ")[0]} 👋
             </h1>
             <p className="text-[var(--text-secondary)] mt-1">Here's your travel summary</p>
@@ -87,7 +87,7 @@ export default async function DashboardPage() {
               <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-3`}>
                 <stat.icon className={`w-5 h-5 ${stat.color}`} />
               </div>
-              <p className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+              <p className="text-2xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
               <p className="text-[var(--text-secondary)] text-xs mt-1">{stat.label}</p>
             </div>
           ))}
@@ -109,12 +109,31 @@ export default async function DashboardPage() {
           </div>
         )}
 
+        {/* Refer & Earn Banner */}
+        <div className="relative overflow-hidden p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="space-y-1 text-center md:text-left">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-[10px] font-bold uppercase tracking-wider">
+              Referral Program
+            </span>
+            <h2 className="text-xl font-bold text-[var(--text)] font-heading mt-1.5">
+              Invite Friends & Earn ₹500 Credits
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Your friends get ₹250 wallet credit on signup, and you get ₹500 once they book their first package!
+            </p>
+          </div>
+          <Link href="/dashboard/referrals"
+            className="px-5 py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold transition-all shadow-sm flex-shrink-0 cursor-pointer">
+            Go to Referral Dashboard
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           {/* Recent Bookings */}
           <div className="lg:col-span-2 p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-[var(--text)] font-semibold font-['Playfair_Display']">Recent Bookings</h2>
+              <h2 className="text-[var(--text)] font-semibold font-heading">Recent Bookings</h2>
               <Link href="/bookings" className="text-[var(--accent)] text-xs flex items-center gap-1 hover:text-[var(--accent-hover)]">
                 View all <ArrowRight className="w-3 h-3" />
               </Link>
@@ -160,7 +179,7 @@ export default async function DashboardPage() {
           {/* Recommended */}
           <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-[var(--text)] font-semibold font-['Playfair_Display']">Top Picks</h2>
+              <h2 className="text-[var(--text)] font-semibold font-heading">Top Picks</h2>
               <Link href="/packages" className="text-[var(--accent)] text-xs flex items-center gap-1 hover:text-[var(--accent-hover)]">
                 More <ArrowRight className="w-3 h-3" />
               </Link>

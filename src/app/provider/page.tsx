@@ -2,7 +2,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
-import { Package, CalendarCheck, DollarSign, Star, ArrowRight, Plus } from "lucide-react"
+import { Package, CalendarCheck, IndianRupee, Star, ArrowRight, Plus } from "lucide-react"
 
 export default async function ProviderDashboardPage() {
   const session = await auth()
@@ -70,7 +70,7 @@ export default async function ProviderDashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">
+          <h1 className="text-3xl font-bold text-[var(--text)] font-heading">
             Welcome back, {provider.businessName.split(" ")[0]}
           </h1>
           <p className="text-[var(--text-secondary)] mt-1">Here's what's happening with your packages</p>
@@ -89,14 +89,14 @@ export default async function ProviderDashboardPage() {
         {[
           { label: "Total Packages", value: totalPackages, icon: Package, color: "text-[var(--info)]", bg: "bg-[var(--info-soft)]" },
           { label: "Total Bookings", value: totalBookings, icon: CalendarCheck, color: "text-[var(--success)]", bg: "bg-[var(--success-soft)]" },
-          { label: "Total Revenue", value: formatPrice(totalRevenue), icon: DollarSign, color: "text-[var(--accent)]", bg: "bg-[var(--accent-soft)]" },
+          { label: "Total Revenue", value: formatPrice(totalRevenue), icon: IndianRupee, color: "text-[var(--accent)]", bg: "bg-[var(--accent-soft)]" },
           { label: "Avg Rating", value: avgRating.toFixed(1) + " ★", icon: Star, color: "text-[var(--warning)]", bg: "bg-[var(--warning-soft)]" },
         ].map((stat) => (
           <div key={stat.label} className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
             <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-3`}>
               <stat.icon className={`w-5 h-5 ${stat.color}`} />
             </div>
-            <p className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+            <p className="text-2xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
             <p className="text-[var(--text-secondary)] text-xs mt-1">{stat.label}</p>
           </div>
         ))}

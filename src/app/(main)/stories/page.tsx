@@ -3,14 +3,19 @@ import { prisma } from "@/lib/prisma"
 import { Eye, ArrowRight, MapPin, BookText } from "lucide-react"
 
 async function getStories() {
-  return await prisma.story.findMany({
-    where: { isActive: true },
-    include: {
-      package: { select: { title: true, slug: true, destination: true, country: true } },
-      provider: { select: { businessName: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  })
+  try {
+    return await prisma.story.findMany({
+      where: { isActive: true },
+      include: {
+        package: { select: { title: true, slug: true, destination: true, country: true } },
+        provider: { select: { businessName: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    })
+  } catch (err) {
+    console.error("Failed to fetch stories from database, falling back to empty list", err)
+    return []
+  }
 }
 
 export default async function StoriesPage() {
@@ -28,7 +33,7 @@ export default async function StoriesPage() {
             <BookText className="w-3.5 h-3.5" />
             Real trips, real stories
           </div>
-          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-['Playfair_Display'] leading-tight mb-6">
+          <h1 className="text-5xl md:text-7xl font-bold text-[var(--text)] font-heading leading-tight mb-6">
             Stories from<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">
               the road.
@@ -71,7 +76,7 @@ export default async function StoriesPage() {
                       <MapPin className="w-3 h-3" />
                       {story.package.destination}, {story.package.country}
                     </div>
-                    <h3 className="text-[var(--text)] font-bold text-lg mb-2 line-clamp-2 group-hover:text-[var(--accent)] font-['Playfair_Display'] transition-colors">
+                    <h3 className="text-[var(--text)] font-bold text-lg mb-2 line-clamp-2 group-hover:text-[var(--accent)] font-heading transition-colors">
                       {story.title}
                     </h3>
                     <p className="text-[var(--text-secondary)] text-sm line-clamp-2 mb-4">{story.excerpt}</p>

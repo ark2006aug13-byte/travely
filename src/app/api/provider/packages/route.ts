@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       title, description, country, destination,
       category, durationDays, pricePerPerson,
       maxTravelers, inclusions, exclusions, images,
+      itinerary
     } = body
 
     const pkg = await prisma.package.create({
@@ -51,6 +52,15 @@ export async function POST(req: NextRequest) {
         exclusions,
         images,
         isActive: true,
+        itinerary: itinerary && itinerary.length > 0 ? {
+          create: itinerary.map((day: any) => ({
+            day: parseInt(day.day),
+            title: day.title,
+            description: day.description,
+            meals: day.meals || [],
+            activities: day.activities || [],
+          }))
+        } : undefined
       },
     })
 

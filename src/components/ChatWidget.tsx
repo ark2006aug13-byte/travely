@@ -20,23 +20,6 @@ export default function ChatWidget() {
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages, isOpen])
-
-  // Don't show on auth pages
-  const hideOnPaths = ["/login", "/signup", "/forgot-password", "/reset-password", "/phone-login"]
-  if (hideOnPaths.some((p) => pathname?.startsWith(p))) return null
-
-  // Only show for logged-in users
-  if (!session) return null
-
-  const suggestions = [
-    "Show me beach trips under ₹20,000",
-    "What's the status of my bookings?",
-    "How do refunds work?",
-  ]
-
   const sendMessage = async (text: string) => {
     const userMessage: Message = { role: "user", content: text }
     const newMessages = [...messages, userMessage]
@@ -65,6 +48,40 @@ export default function ChatWidget() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [messages, isOpen])
+
+  // Listen for the custom open event
+  useEffect(() => {
+    const handleOpenEvent = (e: Event) => {
+      const customEvent = e as CustomEvent<{ message?: string }>
+      setIsOpen(true)
+      if (customEvent.detail?.message) {
+        // Delay slightly to ensure UI is ready if needed, or send immediately
+        sendMessage(customEvent.detail.message)
+      }
+    }
+    window.addEventListener("open-travely-ai", handleOpenEvent)
+    return () => window.removeEventListener("open-travely-ai", handleOpenEvent)
+  }, [messages])
+
+  // Don't show on auth pages
+  const hideOnPaths = ["/login", "/signup", "/forgot-password", "/reset-password", "/phone-login"]
+  if (hideOnPaths.some((p) => pathname?.startsWith(p))) return null
+
+  const suggestions = session
+    ? [
+        "Show me beach trips under ₹20,000",
+        "What's the status of my bookings?",
+        "How do refunds work?",
+      ]
+    : [
+        "Show me beach trips under ₹30,000",
+        "How do payments work?",
+        "How do I become a provider?",
+      ]
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,7 +119,7 @@ export default function ChatWidget() {
 
       {/* Chat panel */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[500px] max-h-[calc(100vh-3rem)] flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] overflow-hidden">
+        <div className="fixed bottom-6 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[500px] max-h-[calc(100vh-3rem)] flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--elevated)] backdrop-blur-xl shadow-[var(--shadow-lg)] overflow-hidden">
 
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] bg-[var(--bg-secondary)]">

@@ -89,7 +89,7 @@ export default function NewStoryPage() {
           className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text)] text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to stories
         </Link>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] flex items-center gap-2">
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading flex items-center gap-2">
           <BookText className="w-7 h-7 text-[var(--accent)]" />
           Write a Story
         </h1>

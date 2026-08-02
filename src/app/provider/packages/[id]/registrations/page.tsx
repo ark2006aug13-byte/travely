@@ -72,7 +72,7 @@ export default async function PackageRegistrationsPage({
           className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to packages
         </Link>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Registrations</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Registrations</h1>
         <p className="text-[var(--text-secondary)] mt-1 line-clamp-1">{pkg.title}</p>
       </div>
 
@@ -84,7 +84,7 @@ export default async function PackageRegistrationsPage({
           )}
         </div>
         <div>
-          <p className="text-[var(--text)] font-medium font-['Playfair_Display']">{pkg.title}</p>
+          <p className="text-[var(--text)] font-medium font-heading">{pkg.title}</p>
           <div className="flex items-center gap-3 text-[var(--text-secondary)] text-xs mt-1">
             <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{pkg.destination}</span>
             <span>{pkg.durationDays} days</span>
@@ -102,7 +102,7 @@ export default async function PackageRegistrationsPage({
           { label: "Revenue", value: formatPrice(totalRevenue) },
         ].map((stat) => (
           <div key={stat.label} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <p className="text-xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+            <p className="text-xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
             <p className="text-[var(--text-secondary)] text-xs mt-1">{stat.label}</p>
           </div>
         ))}

@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { MapPin, Calendar, Users, DollarSign } from "lucide-react"
+import { MapPin, Calendar, Users, Wallet } from "lucide-react"
 import BookingActionButtons from "@/components/provider/BookingActionButtons"
 
 export default async function ProviderBookingsPage() {
@@ -43,7 +43,7 @@ export default async function ProviderBookingsPage() {
       <div className="h-5"></div>
       
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Bookings</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Bookings</h1>
         <p className="text-[var(--text-secondary)] mt-1">
           {bookings.length} total · {pendingCount > 0 && (
             <span className="text-[var(--warning)]">{pendingCount} pending action</span>
@@ -82,7 +82,7 @@ export default async function ProviderBookingsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div>
-                      <h3 className="text-[var(--text)] font-semibold text-sm font-['Playfair_Display']">
+                      <h3 className="text-[var(--text)] font-semibold text-sm font-heading">
                         {booking.package.title}
                       </h3>
                       <p className="text-[var(--text-secondary)] text-xs flex items-center gap-1 mt-0.5">
@@ -121,7 +121,7 @@ export default async function ProviderBookingsPage() {
                       {booking.travelers} traveler{booking.travelers > 1 ? "s" : ""}
                     </span>
                     <span className="flex items-center gap-1">
-                      <DollarSign className="w-3 h-3" />
+                      <Wallet className="w-3 h-3" />
                       {formatPrice(booking.totalAmount)}
                     </span>
                   </div>

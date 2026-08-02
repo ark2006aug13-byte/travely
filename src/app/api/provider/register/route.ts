@@ -9,9 +9,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { businessName, description, phone, website } = await req.json()
+    const { businessName, description, phone, email, website } = await req.json()
 
-    if (!businessName || !description || !phone) {
+    if (!businessName || !description || !phone || !email) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
         businessName,
         description,
         phone,
+        email,
         website: website || null,
         status: "PENDING",
       },

@@ -32,7 +32,7 @@ export default async function AdminUsersPage() {
     <div className="space-y-6">
       <div className="h-5"></div>
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Users</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Users</h1>
         <p className="text-[var(--text-secondary)] mt-1">{users.length} registered users</p>
       </div>
 

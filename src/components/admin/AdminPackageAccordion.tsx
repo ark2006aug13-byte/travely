@@ -70,7 +70,7 @@ export default function AdminPackageAccordion({ pkg }: { pkg: Package }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[var(--text)] font-semibold font-['Playfair_Display'] line-clamp-1">{pkg.title}</h3>
+              <h3 className="text-[var(--text)] font-semibold font-heading line-clamp-1">{pkg.title}</h3>
               <div className="flex flex-wrap items-center gap-3 mt-1 text-[var(--text-secondary)] text-xs">
                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{pkg.destination}, {pkg.country}</span>
                 <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{pkg.durationDays} days</span>

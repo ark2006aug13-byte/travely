@@ -6,12 +6,13 @@ import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Loader2, Building2, Phone, Globe, FileText, ArrowRight } from "lucide-react"
+import { Loader2, Building2, Phone, Globe, FileText, ArrowRight, Mail } from "lucide-react"
 
 const schema = z.object({
   businessName: z.string().min(2, "Business name must be at least 2 characters"),
   description: z.string().min(50, "Please write at least 50 characters about your business"),
   phone: z.string().min(10, "Enter a valid phone number"),
+  email: z.string().email("Enter a valid support email address"),
   website: z.string().url("Enter a valid URL").optional().or(z.literal("")),
 })
 
@@ -57,7 +58,7 @@ export default function BecomeProviderPage() {
           <div className="w-16 h-16 rounded-2xl bg-[var(--accent-soft)] border border-[color:var(--accent-border)] flex items-center justify-center mx-auto">
             <Building2 className="w-8 h-8 text-[var(--accent)]" />
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">Application Submitted!</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)] font-heading">Application Submitted!</h1>
           <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
             Your provider application is under review. We'll notify you once verified. This usually takes 1-2 business days.
           </p>
@@ -76,7 +77,7 @@ export default function BecomeProviderPage() {
     <div className="min-h-screen bg-[var(--bg)] pt-24 px-6">
       <div className="max-w-2xl mx-auto py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-2">
+          <h1 className="text-4xl font-bold text-[var(--text)] font-heading mb-2">
             Become a Provider
           </h1>
           <p className="text-[var(--text-secondary)]">
@@ -133,7 +134,7 @@ export default function BecomeProviderPage() {
               {errors.description && <p className="text-[var(--danger)] text-xs">{errors.description.message}</p>}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label className="text-[var(--text-secondary)] text-sm flex items-center gap-1">
                   <Phone className="w-3 h-3" /> Phone *
@@ -144,6 +145,18 @@ export default function BecomeProviderPage() {
                   className="w-full px-4 py-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[color:var(--accent-border-strong)] transition-all text-sm"
                 />
                 {errors.phone && <p className="text-[var(--danger)] text-xs">{errors.phone.message}</p>}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[var(--text-secondary)] text-sm flex items-center gap-1">
+                  <Mail className="w-3 h-3" /> Support Email *
+                </label>
+                <input
+                  {...register("email")}
+                  placeholder="support@agency.com"
+                  className="w-full px-4 py-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[color:var(--accent-border-strong)] transition-all text-sm"
+                />
+                {errors.email && <p className="text-[var(--danger)] text-xs">{errors.email.message}</p>}
               </div>
 
               <div className="space-y-1">

@@ -62,7 +62,7 @@ function ResetPasswordForm() {
         <div className="w-16 h-16 rounded-full bg-[var(--danger-soft)] flex items-center justify-center mx-auto mb-2">
           <span className="text-[var(--danger)] text-2xl font-bold">!</span>
         </div>
-        <h2 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">
+        <h2 className="text-2xl font-bold text-[var(--text)] font-heading">
           Invalid link
         </h2>
         <p className="text-[var(--text-secondary)] text-sm">This password reset link is invalid or has expired.</p>
@@ -82,7 +82,7 @@ function ResetPasswordForm() {
         <div className="w-20 h-20 rounded-full bg-[var(--success-soft)] flex items-center justify-center mx-auto mb-4">
           <CheckCircle className="w-10 h-10 text-[var(--success)]" />
         </div>
-        <h2 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">
+        <h2 className="text-3xl font-bold text-[var(--text)] font-heading">
           Password reset!
         </h2>
         <p className="text-[var(--text-secondary)] text-sm font-medium">
@@ -95,7 +95,7 @@ function ResetPasswordForm() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] leading-tight">
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading leading-tight">
           Set new password
         </h1>
         <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
@@ -186,7 +186,7 @@ export default function ResetPasswordPage() {
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-110">
               <img src="/travely-logo.png" alt="Travely Logo" className="h-full w-full object-contain" />
             </span>
-            <span className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display'] tracking-tight transition-colors group-hover:text-[var(--accent)]">
+            <span className="text-2xl font-bold text-[var(--text)] font-heading tracking-tight transition-colors group-hover:text-[var(--accent)]">
               travely
             </span>
           </Link>

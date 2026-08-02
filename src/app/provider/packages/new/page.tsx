@@ -20,6 +20,13 @@ const schema = z.object({
   inclusions: z.array(z.object({ value: z.string().min(1) })).min(1),
   exclusions: z.array(z.object({ value: z.string().min(1) })).min(1),
   images: z.array(z.object({ value: z.string().url("Enter a valid image URL") })).min(1),
+  itinerary: z.array(z.object({
+    day: z.coerce.number().min(1),
+    title: z.string().min(2, "Enter day title"),
+    description: z.string().min(10, "Describe this day's details"),
+    meals: z.string().optional(),
+    activities: z.string().optional(),
+  })).min(1, "Add at least 1 day itinerary"),
 })
 
 type PackageForm = z.infer<typeof schema>
@@ -44,6 +51,7 @@ export default function NewPackagePage() {
       inclusions: [{ value: "" }],
       exclusions: [{ value: "" }],
       images: [{ value: "" }],
+      itinerary: [{ day: 1, title: "", description: "", meals: "", activities: "" }],
       maxTravelers: 10,
       durationDays: 5,
     },
@@ -52,6 +60,7 @@ export default function NewPackagePage() {
   const inclusionsField = useFieldArray({ control, name: "inclusions" })
   const exclusionsField = useFieldArray({ control, name: "exclusions" })
   const imagesField = useFieldArray({ control, name: "images" })
+  const itineraryField = useFieldArray({ control, name: "itinerary" })
 
   const onSubmit = async (data: PackageForm) => {
     setError("")
@@ -64,6 +73,13 @@ export default function NewPackagePage() {
           inclusions: data.inclusions.map((i) => i.value),
           exclusions: data.exclusions.map((e) => e.value),
           images: data.images.map((i) => i.value),
+          itinerary: data.itinerary.map((day) => ({
+            day: day.day,
+            title: day.title,
+            description: day.description,
+            meals: day.meals ? day.meals.split(",").map(m => m.trim()).filter(Boolean) : [],
+            activities: day.activities ? day.activities.split(",").map(a => a.trim()).filter(Boolean) : [],
+          }))
         }),
       })
 
@@ -87,7 +103,7 @@ export default function NewPackagePage() {
           className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to packages
         </Link>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Add New Package</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Add New Package</h1>
       </div>
 
       {error && (
@@ -233,6 +249,61 @@ export default function NewPackagePage() {
           <button type="button" onClick={() => exclusionsField.append({ value: "" })}
             className="flex items-center gap-2 text-[var(--accent)] text-sm hover:text-[var(--accent-hover)] transition-colors">
             <Plus className="w-4 h-4" /> Add exclusion
+          </button>
+        </div>
+
+        {/* Itinerary Details */}
+        <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
+          <h2 className="text-[var(--text)] font-semibold font-heading">Day-by-Day Itinerary</h2>
+          <p className="text-[var(--text-muted)] text-xs">Define what travelers will experience each day of the tour.</p>
+          
+          {itineraryField.fields.map((field, index) => (
+            <div key={field.id} className="p-5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] space-y-4 relative">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-bold text-[var(--accent)] font-heading">Day {index + 1}</span>
+                {itineraryField.fields.length > 1 && (
+                  <button type="button" onClick={() => itineraryField.remove(index)}
+                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Hidden input to bind day number */}
+              <input type="hidden" {...register(`itinerary.${index}.day` as const)} value={index + 1} />
+
+              <div className="space-y-1">
+                <label className="text-[var(--text-secondary)] text-xs font-medium">Day Title *</label>
+                <input {...register(`itinerary.${index}.title` as const)} placeholder="e.g. Arrival in Delhi & Hotel Transfer"
+                  className="w-full px-4 py-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] text-xs focus:outline-none" />
+                {errors.itinerary?.[index]?.title && <p className="text-red-500 text-[10px]">{errors.itinerary[index]?.title?.message}</p>}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[var(--text-secondary)] text-xs font-medium">Day Description *</label>
+                <textarea {...register(`itinerary.${index}.description` as const)} rows={3} placeholder="Describe sightseeing, transport details, and highlights..."
+                  className="w-full px-4 py-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] text-xs focus:outline-none resize-none" />
+                {errors.itinerary?.[index]?.description && <p className="text-red-500 text-[10px]">{errors.itinerary[index]?.description?.message}</p>}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[var(--text-secondary)] text-xs font-medium">Meals (comma-separated)</label>
+                  <input {...register(`itinerary.${index}.meals` as const)} placeholder="e.g. Breakfast, Dinner"
+                    className="w-full px-4 py-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] text-xs focus:outline-none" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[var(--text-secondary)] text-xs font-medium">Activities (comma-separated)</label>
+                  <input {...register(`itinerary.${index}.activities` as const)} placeholder="e.g. Guided tour, Shopping"
+                    className="w-full px-4 py-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] text-xs focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          ))}
+
+          <button type="button" onClick={() => itineraryField.append({ day: itineraryField.fields.length + 1, title: "", description: "", meals: "", activities: "" })}
+            className="flex items-center gap-2 text-[var(--accent)] text-sm hover:text-[var(--accent-hover)] transition-colors">
+            <Plus className="w-4 h-4" /> Add Day Itinerary
           </button>
         </div>
 

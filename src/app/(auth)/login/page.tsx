@@ -102,7 +102,7 @@ export default function LoginPage() {
               <p className="text-[var(--accent)] text-sm font-bold tracking-[0.2em] uppercase drop-shadow-sm">
                 Your next adventure
               </p>
-              <h2 className="text-5xl lg:text-6xl font-bold text-[var(--text)] leading-tight font-['Playfair_Display']">
+              <h2 className="text-5xl lg:text-6xl font-bold text-[var(--text)] leading-tight font-heading">
                 The world is<br />
                 waiting for<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">you.</span>
@@ -115,15 +115,15 @@ export default function LoginPage() {
 
           <div className="flex gap-10 pb-8">
             <div>
-              <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">500+</p>
+              <p className="text-3xl font-bold text-[var(--text)] font-heading">500+</p>
               <p className="text-[var(--text-secondary)] text-sm font-medium mt-1">Destinations</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">12k+</p>
+              <p className="text-3xl font-bold text-[var(--text)] font-heading">12k+</p>
               <p className="text-[var(--text-secondary)] text-sm font-medium mt-1">Happy travelers</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">98%</p>
+              <p className="text-3xl font-bold text-[var(--text)] font-heading">98%</p>
               <p className="text-[var(--text-secondary)] text-sm font-medium mt-1">Satisfaction</p>
             </div>
           </div>
@@ -135,7 +135,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 my-auto">
           
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold text-[var(--text)] font-['Playfair_Display']">
+            <h1 className="text-4xl font-bold text-[var(--text)] font-heading">
               Welcome back
             </h1>
             <p className="text-[var(--text-secondary)] text-lg">Sign in to continue your journey</p>

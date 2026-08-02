@@ -45,7 +45,7 @@ export default async function ConfirmationPage({
             <Check className="w-10 h-10 text-[var(--accent)]" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display'] mb-2">
+            <h1 className="text-3xl font-bold text-[var(--text)] font-heading mb-2">
               Booking Confirmed!
             </h1>
             <p className="text-[var(--text-secondary)]">
@@ -65,7 +65,7 @@ export default async function ConfirmationPage({
               />
             )}
             <div>
-              <h2 className="text-[var(--text)] font-semibold font-['Playfair_Display']">
+              <h2 className="text-[var(--text)] font-semibold font-heading">
                 {booking.package.title}
               </h2>
               <div className="flex items-center gap-1 text-[var(--text-secondary)] text-xs mt-1">

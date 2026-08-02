@@ -70,7 +70,7 @@ export default async function AdminProviderDetailPage({
           className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to providers
         </Link>
-        <h1 className="text-3xl font-bold text-[var(--text)] font-['Playfair_Display']">Provider Details</h1>
+        <h1 className="text-3xl font-bold text-[var(--text)] font-heading">Provider Details</h1>
       </div>
 
       {/* Provider Info Card */}
@@ -81,7 +81,7 @@ export default async function AdminProviderDetailPage({
               <span className="text-[var(--accent)] font-bold text-2xl">{provider.businessName[0]}</span>
             </div>
             <div>
-              <h2 className="text-[var(--text)] text-xl font-bold font-['Playfair_Display']">{provider.businessName}</h2>
+              <h2 className="text-[var(--text)] text-xl font-bold font-heading">{provider.businessName}</h2>
               <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-medium mt-1 ${statusColors[provider.status]}`}>
                 <Shield className="w-3 h-3" />
                 {provider.status.charAt(0) + provider.status.slice(1).toLowerCase()}
@@ -132,7 +132,7 @@ export default async function AdminProviderDetailPage({
           { label: "Avg Rating", value: totalReviews > 0 ? avgRating.toFixed(1) + " ★" : "N/A", icon: Star },
         ].map((stat) => (
           <div key={stat.label} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <p className="text-xl font-bold text-[var(--text)] font-['Playfair_Display']">{stat.value}</p>
+            <p className="text-xl font-bold text-[var(--text)] font-heading">{stat.value}</p>
             <p className="text-[var(--text-secondary)] text-xs mt-1">{stat.label}</p>
           </div>
         ))}
@@ -140,7 +140,7 @@ export default async function AdminProviderDetailPage({
 
       {/* Packages with Registrations */}
       <div className="space-y-4">
-        <h2 className="text-[var(--text)] font-semibold text-lg font-['Playfair_Display']">
+        <h2 className="text-[var(--text)] font-semibold text-lg font-heading">
           Packages ({provider.packages.length})
         </h2>
 

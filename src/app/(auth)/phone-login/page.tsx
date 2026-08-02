@@ -129,7 +129,7 @@ export default function PhoneLoginPage() {
           </Link>
 
           <div className="flex items-center gap-1">
-            <span className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display'] tracking-tight">
+            <span className="text-2xl font-bold text-[var(--text)] font-heading tracking-tight">
               travely
             </span>
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] mb-1 self-end" />
@@ -144,7 +144,7 @@ export default function PhoneLoginPage() {
                 <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] flex items-center justify-center">
                   <Phone className="w-5 h-5 text-[var(--accent)]" />
                 </div>
-                <h1 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">
+                <h1 className="text-2xl font-bold text-[var(--text)] font-heading">
                   Sign in with phone
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm">
@@ -193,7 +193,7 @@ export default function PhoneLoginPage() {
                 <div className="w-12 h-12 rounded-2xl bg-[var(--success-soft)] flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5 text-[var(--success)]" />
                 </div>
-                <h1 className="text-2xl font-bold text-[var(--text)] font-['Playfair_Display']">
+                <h1 className="text-2xl font-bold text-[var(--text)] font-heading">
                   Enter verification code
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm">

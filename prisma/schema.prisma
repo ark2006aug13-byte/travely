@@ -30,6 +30,21 @@ model User {
   reviews   Review[]
   provider  Provider?
 
+  // Referral Fields
+  referralCode        String?    @unique
+  referredById        String?
+  referredBy          User?      @relation("UserReferrals", fields: [referredById], references: [id])
+  referredUsers       User[]     @relation("UserReferrals")
+
+  referralsAsReferrer Referral[] @relation("ReferrerRelation")
+  referralAsReferred  Referral?  @relation("ReferredRelation")
+
+  // Wallet & Discount Relations
+  wallet              Wallet?
+  createdCoupons      Coupon[]           @relation("CouponCreatedBy")
+  updatedCoupons      Coupon[]           @relation("CouponUpdatedBy")
+  couponRedemptions   CouponRedemption[]
+
   @@map("users")
 }
 
@@ -94,6 +109,7 @@ model Provider {
   businessName String
   description  String?        @db.Text
   phone        String?
+  email        String?
   website      String?
   logo         String?
   status       ProviderStatus @default(PENDING)
@@ -101,9 +117,11 @@ model Provider {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  packages Package[]
-  stories  Story[]
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packages              Package[]
+  stories               Story[]
+  coupons               Coupon[]
+  commissionAdjustments CommissionAdjustment[]
 
   @@map("providers")
 }
@@ -207,14 +225,24 @@ model Booking {
   paidAmount      Decimal       @db.Decimal(10, 2) @default(0)
   status          BookingStatus @default(PENDING)
   notes           String?       @db.Text
+  
+  // Discount Fields
+  couponDiscount    Decimal       @db.Decimal(10, 2) @default(0.00)
+  bankOfferDiscount Decimal       @db.Decimal(10, 2) @default(0.00)
+  walletApplied     Decimal       @db.Decimal(10, 2) @default(0.00)
+  bankOfferId       String?
+
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  user          User          @relation(fields: [userId], references: [id])
-  package       Package       @relation(fields: [packageId], references: [id])
-  availableDate AvailableDate @relation(fields: [availableDateId], references: [id])
-  payments      Payment[]
-  review        Review?
+  user                 User                  @relation(fields: [userId], references: [id])
+  package              Package               @relation(fields: [packageId], references: [id])
+  availableDate        AvailableDate         @relation(fields: [availableDateId], references: [id])
+  payments             Payment[]
+  review               Review?
+  couponRedemptions    CouponRedemption[]
+  walletTransactions   WalletTransaction[]
+  commissionAdjustment CommissionAdjustment?
 
   @@map("bookings")
 }
@@ -312,4 +340,204 @@ enum PaymentStatus {
 enum PaymentGateway {
   RAZORPAY
   STRIPE
+}
+
+enum ReferralStatus {
+  PENDING
+  COMPLETED
+  EXPIRED
+}
+
+model Referral {
+  id           String         @id @default(cuid())
+  referrerId   String
+  referredId   String         @unique
+  status       ReferralStatus @default(PENDING)
+  rewardAmount Decimal        @db.Decimal(10, 2) @default(500.00)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  referrer User @relation("ReferrerRelation", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred User @relation("ReferredRelation", fields: [referredId], references: [id], onDelete: Cascade)
+
+  @@map("referrals")
+}
+
+enum CouponFundedBy {
+  ADMIN
+  PROVIDER
+}
+
+enum DiscountType {
+  FLAT
+  PERCENTAGE
+}
+
+enum CouponStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  EXPIRED
+}
+
+enum CouponRedemptionStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REVERSED
+}
+
+enum CouponApplicabilityType {
+  CATEGORY
+  LISTING
+}
+
+model Coupon {
+  id                   String               @id @default(cuid())
+  code                 String               @unique
+  title                String
+  description          String?              @db.Text
+  fundedBy             CouponFundedBy
+  providerId           String?
+  discountType         DiscountType
+  discountValue        Decimal              @db.Decimal(10, 2)
+  maxDiscountCap       Decimal?             @db.Decimal(10, 2)
+  minBookingValue      Decimal              @db.Decimal(10, 2) @default(0.00)
+  startDate            DateTime
+  endDate              DateTime
+  usageLimitTotal      Int?
+  usageLimitPerUser    Int                  @default(1)
+  firstBookingOnly     Boolean              @default(false)
+  allowedPaymentMethods String[]            // ["CARD", "UPI", "WALLET", "NETBANKING"]
+  status               CouponStatus         @default(DRAFT)
+  stackingAllowed      Boolean              @default(false)
+  priority             Int                  @default(0)
+  
+  // Budget & Audit Controls
+  budgetCap            Decimal?             @db.Decimal(10, 2)
+  budgetSpent          Decimal              @db.Decimal(10, 2) @default(0.00)
+  createdById          String
+  updatedById          String
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  provider         Provider?             @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  createdBy        User                  @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy        User                  @relation("CouponUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  applicabilities  CouponApplicability[]
+  redemptions      CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponApplicability {
+  id        String                  @id @default(cuid())
+  couponId  String
+  type      CouponApplicabilityType
+  value     String                  // Category string (e.g. "ADVENTURE") or specific listing ID (e.g. Package Cuid)
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@map("coupon_applicabilities")
+}
+
+model CouponRedemption {
+  id                    String                 @id @default(cuid())
+  couponId              String
+  userId                String
+  bookingId             String
+  discountAmountApplied Decimal                @db.Decimal(10, 2)
+  status                CouponRedemptionStatus @default(PENDING)
+  redeemedAt            DateTime               @default(now())
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@map("coupon_redemptions")
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Decimal  @db.Decimal(10, 2) @default(0.00)
+  currency  String   @default("INR")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum WalletTransactionSource {
+  REFUND
+  BOOKING_REWARD
+  ADMIN_ADJUSTMENT
+  REFERRAL_SIGNUP
+  REFERRAL_COMPLETED
+  BOOKING_REDEMPTION
+}
+
+model WalletTransaction {
+  id        String                  @id @default(cuid())
+  walletId  String
+  type      WalletTransactionType
+  amount    Decimal                 @db.Decimal(10, 2)
+  source    WalletTransactionSource
+  bookingId String?
+  createdAt DateTime                @default(now())
+
+  wallet   Wallet   @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@map("wallet_transactions")
+}
+
+model CommissionAdjustment {
+  id                 String         @id @default(cuid())
+  bookingId          String         @unique
+  providerId         String
+  originalPrice      Decimal        @db.Decimal(10, 2)
+  discountAmount     Decimal        @db.Decimal(10, 2) @default(0.00)
+  discountFundedBy   CouponFundedBy
+  originalCommission Decimal        @db.Decimal(10, 2)
+  adjustedCommission Decimal        @db.Decimal(10, 2)
+  adjustedPayout     Decimal        @db.Decimal(10, 2)
+  isActive           Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@map("commission_adjustments")
+}
+
+model BankOffer {
+  id              String   @id @default(cuid())
+  bankName        String   @unique
+  title           String
+  discountPercent Decimal  @db.Decimal(5, 2)
+  maxDiscountCap  Decimal  @db.Decimal(10, 2)
+  minBookingValue Decimal  @db.Decimal(10, 2) @default(0.00)
+  startDate       DateTime
+  endDate         DateTime
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@map("bank_offers")
+}
+
+model SystemSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+
+  @@map("system_settings")
 }
