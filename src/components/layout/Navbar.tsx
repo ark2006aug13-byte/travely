@@ -62,8 +62,7 @@ export default function Navbar() {
             : "bg-[var(--elevated)] backdrop-blur-md shadow-[var(--shadow)] py-3 md:py-4"
         }`}>
 
-          {/* Logo - Increased wrapper size from h-10/w-10 to h-12/w-12 */}
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" className="flex items-center gap-1 group">
             <span className="flex h-12 w-12 items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
               <img 
                 src="/travely-logo.png" 
