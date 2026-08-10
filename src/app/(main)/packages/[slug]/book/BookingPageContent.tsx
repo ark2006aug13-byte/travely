@@ -151,6 +151,13 @@ export default function BookingPageContent() {
           if (data.bankOffers) {
             setBankOffers(data.bankOffers)
           }
+        } else {
+          // If the coupon becomes invalid during parameters adjustment
+          if (appliedCoupon) {
+            setPromoError(data.error || "Coupon became invalid")
+            setAppliedCoupon("")
+            setPromoSuccess("")
+          }
         }
       } catch (err) {
         console.error("Pricing breakdown calculation error:", err)
