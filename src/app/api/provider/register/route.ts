@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
             userId: admin.id,
             category: "PROVIDER",
             title: "New Provider Application",
-            body: `${created.businessName} applied to join Travely as a verified tour operator.`,
+            body: `${created.businessName} applied to join Travelytrip as a verified tour operator.`,
             href: "/admin/providers",
           })),
         })

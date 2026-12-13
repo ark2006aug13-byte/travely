@@ -512,7 +512,7 @@ export default function BookingPageContent() {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "Travely",
+        name: "Travelytrip",
         description:
           planType === "lock999" ? `${pkg.title} (Flexi Lock Deposit)` : pkg.title,
         order_id: orderData.orderId,

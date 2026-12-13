@@ -20,8 +20,8 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://travely.com"
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Travely — Discover Your Next Adventure",
-    template: "%s | Travely",
+    default: "Travelytrip — Discover Your Next Adventure",
+    template: "%s | Travelytrip",
   },
   description: "Book curated travel packages from trusted providers across India and beyond.",
   alternates: {
@@ -30,14 +30,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    siteName: "Travely",
-    title: "Travely — Discover Your Next Adventure",
+    siteName: "Travelytrip",
+    title: "Travelytrip — Discover Your Next Adventure",
     description: "Book curated travel packages from trusted providers across India and beyond.",
     url: appUrl,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Travely — Discover Your Next Adventure",
+    title: "Travelytrip — Discover Your Next Adventure",
     description: "Book curated travel packages from trusted providers across India and beyond.",
   },
   icons: {

@@ -437,7 +437,7 @@ export default function AccountDashboardClient({
                 /* Mode: USER (Traveler) */
                 <div className="space-y-3 pt-0.5">
                   <div>
-                    <h4 className="text-sm font-bold text-white">Host Tours on Travely</h4>
+                    <h4 className="text-sm font-bold text-white">Host Tours on Travelytrip</h4>
                     <p className="text-[11px] text-slate-300 mt-0.5">
                       Publish tour packages, track live bookings, and earn.
                     </p>
@@ -1173,7 +1173,7 @@ export default function AccountDashboardClient({
                       <div className="relative z-10 max-w-2xl space-y-4">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-bold uppercase tracking-wider">
                           <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                          Host Tours on Travely
+                          Host Tours on Travelytrip
                         </span>
 
                         <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">

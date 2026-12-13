@@ -243,11 +243,11 @@ export default function PartnerTopBar({ user }: PartnerTopBarProps) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-icon.png"
-            alt="Travely"
+            alt="Travelytrip"
             className="h-7 w-auto object-contain group-hover:scale-105 transition-transform"
           />
           <span>
-            travely<span className="text-blue-600">.</span>
+            travelytrip<span className="text-blue-600">.</span>
           </span>
           <span className="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60">
             Partner

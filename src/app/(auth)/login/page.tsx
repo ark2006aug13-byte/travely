@@ -144,9 +144,9 @@ function LoginFormContent() {
         <div className="relative z-10 flex flex-col justify-between p-10 lg:p-12 w-full h-full">
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5 group mb-8">
-              <Image src="/logo-icon.png" alt="travely." width={36} height={36} className="h-9 w-auto object-contain group-hover:scale-105 transition-transform" />
+              <Image src="/logo-icon.png" alt="travelytrip." width={36} height={36} className="h-9 w-auto object-contain group-hover:scale-105 transition-transform" />
               <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
-                travely<span className="text-[var(--accent)]">.</span>
+                travelytrip<span className="text-[var(--accent)]">.</span>
               </span>
             </Link>
             <div className="space-y-4">
@@ -188,9 +188,9 @@ function LoginFormContent() {
           {/* Header */}
           <div className="space-y-0.5">
             <Link href="/" className="inline-flex items-center gap-2 lg:hidden mb-2">
-              <Image src="/logo-icon.png" alt="travely." width={28} height={28} className="h-7 w-auto object-contain" />
+              <Image src="/logo-icon.png" alt="travelytrip." width={28} height={28} className="h-7 w-auto object-contain" />
               <span className="text-xl font-black font-heading tracking-tight text-[var(--text)]">
-                travely<span className="text-[var(--accent)]">.</span>
+                travelytrip<span className="text-[var(--accent)]">.</span>
               </span>
             </Link>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] font-heading tracking-tight">

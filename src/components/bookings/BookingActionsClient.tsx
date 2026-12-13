@@ -201,7 +201,7 @@ export default function BookingActionsClient({
         key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
-        name: "Travely",
+        name: "Travelytrip",
         description: `${booking.packageTitle} (Remaining Balance)`,
         order_id: orderData.orderId,
         prefill: {
@@ -481,7 +481,7 @@ export default function BookingActionsClient({
             Cancel this booking for {booking.packageTitle}?
           </p>
           <p className="text-[var(--text-secondary)]">
-            Refunds follow Travely&apos;s tiered cancellation policy (100% at 7+ days prior, 50% between 3–7 days prior, non-refundable under 72 hours).
+            Refunds follow Travelytrip&apos;s tiered cancellation policy (100% at 7+ days prior, 50% between 3–7 days prior, non-refundable under 72 hours).
           </p>
           <div className="flex items-center justify-end gap-2">
             <button

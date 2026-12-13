@@ -3,9 +3,9 @@ import Link from "next/link"
 import { Lock, Database, Eye, UserCheck, Mail } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Travely",
+  title: "Privacy Policy | Travelytrip",
   description:
-    "How Travely collects, safeguards, and lets you manage or delete your personal travel profile and booking records.",
+    "How Travelytrip collects, safeguards, and lets you manage or delete your personal travel profile and booking records.",
   alternates: { canonical: "/privacy" },
 }
 
@@ -13,7 +13,7 @@ const SECTIONS = [
   {
     icon: Database,
     title: "1. Information We Collect",
-    body: "We collect information you provide when creating an account, saving wishlists, submitting trip inquiries, or completing a booking — including your name, email address, phone number, traveler count, and booking references. Payment card and UPI details are processed directly through Razorpay and are never stored on Travely servers.",
+    body: "We collect information you provide when creating an account, saving wishlists, submitting trip inquiries, or completing a booking — including your name, email address, phone number, traveler count, and booking references. Payment card and UPI details are processed directly through Razorpay and are never stored on Travelytrip servers.",
   },
   {
     icon: Eye,
@@ -33,7 +33,7 @@ const SECTIONS = [
   {
     icon: Mail,
     title: "5. Privacy & Security Contact",
-    body: "For data access requests, privacy questions, or security disclosures, contact our privacy officer through the Travely Contact page or at privacy@travely.com.",
+    body: "For data access requests, privacy questions, or security disclosures, contact our privacy officer through the Travelytrip Contact page or at privacy@travely.com.",
   },
 ]
 
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-2">
-            Last Updated: January 1, 2026 · Travely Technologies Inc.
+            Last Updated: January 1, 2026 · Travelytrip Technologies Inc.
           </p>
         </div>
 

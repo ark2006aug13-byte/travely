@@ -10,7 +10,7 @@ import ProviderDashboardClient, {
 } from "@/components/provider/ProviderDashboardClient"
 
 export const metadata = {
-  title: "Provider Dashboard & Operations Command Center | Travely",
+  title: "Provider Dashboard & Operations Command Center | Travelytrip",
   description: "B2B Tour Operator Command Center: manage packages, track bookings, and convert high-intent price-lock leads.",
 }
 

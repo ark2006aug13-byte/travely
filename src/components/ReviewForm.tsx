@@ -110,7 +110,7 @@ export default function ReviewForm({
 
     if (platformOnlyMode) {
       if (platformRating === 0) {
-        setError("Please select a star rating for Travely.")
+        setError("Please select a star rating for Travelytrip.")
         return
       }
       setLoading(true)
@@ -128,7 +128,7 @@ export default function ReviewForm({
         })
         const data = await res.json().catch(() => ({}))
         if (!res.ok) {
-          setError(data.error || "Failed to submit Travely feedback")
+          setError(data.error || "Failed to submit Travelytrip feedback")
           return
         }
         setSuccess(true)
@@ -210,7 +210,7 @@ export default function ReviewForm({
           <Check className="w-5 h-5 text-[var(--success)]" />
         </div>
         <p className="text-[var(--text)] font-medium">
-          {platformOnlyMode ? "Travely feedback submitted!" : "Review submitted!"}
+          {platformOnlyMode ? "Travelytrip feedback submitted!" : "Review submitted!"}
         </p>
         <p className="text-[var(--text-secondary)] text-sm">
           Thank you for helping fellow travelers make confident choices.
@@ -329,7 +329,7 @@ export default function ReviewForm({
         </>
       )}
 
-      {/* 3. Optional Rate Travely Website (PlatformReview) */}
+      {/* 3. Optional Rate Travelytrip Website (PlatformReview) */}
       {!hasPlatformReview && (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] overflow-hidden">
           {!platformOnlyMode && (
@@ -340,7 +340,7 @@ export default function ReviewForm({
             >
               <span className="inline-flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[var(--accent)]" />
-                <span>Optional: Rate Travely Website Experience</span>
+                <span>Optional: Rate Travelytrip Website Experience</span>
               </span>
               <ChevronDown
                 className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${
@@ -354,7 +354,7 @@ export default function ReviewForm({
             <div className="p-4 space-y-3 border-t border-[var(--border)]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-bold text-[var(--text)]">
-                  How was booking on Travely? {platformOnlyMode ? "*" : ""}
+                  How was booking on Travelytrip? {platformOnlyMode ? "*" : ""}
                 </span>
                 <StarRow
                   value={platformRating}
@@ -390,7 +390,7 @@ export default function ReviewForm({
 
               <div className="space-y-1.5">
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  How likely are you to recommend Travely? (0–10, optional)
+                  How likely are you to recommend Travelytrip? (0–10, optional)
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => (
@@ -415,7 +415,7 @@ export default function ReviewForm({
               <input
                 value={platformComment}
                 onChange={(e) => setPlatformComment(e.target.value)}
-                placeholder="Any quick feedback on the Travely website? (optional)"
+                placeholder="Any quick feedback on the Travelytrip website? (optional)"
                 maxLength={500}
                 className="w-full px-3 py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
               />
@@ -438,7 +438,7 @@ export default function ReviewForm({
             Submitting...
           </>
         ) : platformOnlyMode ? (
-          "Submit Travely Feedback"
+          "Submit Travelytrip Feedback"
         ) : (
           "Submit Review"
         )}

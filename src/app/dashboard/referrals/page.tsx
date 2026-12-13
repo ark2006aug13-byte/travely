@@ -120,8 +120,8 @@ export default function ReferralDashboard() {
   const handleWebShare = async () => {
     if (!referralCode || !referralLink) return
     const shareData = {
-      title: "Join me on Travely!",
-      text: `Sign up using my code ${referralCode} and get ₹250 in your Travely wallet instantly for your next trip!`,
+      title: "Join me on Travelytrip!",
+      text: `Sign up using my code ${referralCode} and get ₹250 in your Travelytrip wallet instantly for your next trip!`,
       url: referralLink,
     }
 
@@ -177,7 +177,7 @@ export default function ReferralDashboard() {
           <div className="relative z-10 max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-extrabold uppercase tracking-wider">
               <Gift className="w-3.5 h-3.5" />
-              <span>Travely Referral Program</span>
+              <span>Travelytrip Referral Program</span>
             </span>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-heading tracking-tight leading-tight">
@@ -185,7 +185,7 @@ export default function ReferralDashboard() {
             </h1>
 
             <p className="text-sm sm:text-base text-white/90 leading-relaxed font-medium">
-              Invite friends to Travely! They receive <span className="font-bold text-cyan-200">₹250 wallet credit</span> on signup, and you earn <span className="font-bold text-cyan-200">₹500 cash reward</span> automatically once they complete their first trip.
+              Invite friends to Travelytrip! They receive <span className="font-bold text-cyan-200">₹250 wallet credit</span> on signup, and you earn <span className="font-bold text-cyan-200">₹500 cash reward</span> automatically once they complete their first trip.
             </p>
           </div>
         </section>
@@ -256,7 +256,7 @@ export default function ReferralDashboard() {
                 Sign in to unlock your referral code
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Log in to your Travely account to generate your invite code and track wallet rewards.
+                Log in to your Travelytrip account to generate your invite code and track wallet rewards.
               </p>
             </div>
             <Link
@@ -484,10 +484,10 @@ export default function ReferralDashboard() {
             </div>
 
             <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 leading-relaxed max-h-[350px] overflow-y-auto">
-              <p>1. <strong>Eligibility:</strong> All registered Travely travelers in good standing can refer friends.</p>
+              <p>1. <strong>Eligibility:</strong> All registered Travelytrip travelers in good standing can refer friends.</p>
               <p>2. <strong>Referee Benefit:</strong> The referred friend receives ₹250 instant wallet credits upon signing up with a valid referral link or code.</p>
-              <p>3. <strong>Referrer Reward:</strong> The referrer receives ₹500 cash credits into their Travely wallet upon the successful completion of the referee&apos;s first booking (minimum booking value ₹5,000).</p>
-              <p>4. <strong>Wallet Usage:</strong> Wallet credits can be used up to 100% on any hotel or tour package booking on Travely.</p>
+              <p>3. <strong>Referrer Reward:</strong> The referrer receives ₹500 cash credits into their Travelytrip wallet upon the successful completion of the referee&apos;s first booking (minimum booking value ₹5,000).</p>
+              <p>4. <strong>Wallet Usage:</strong> Wallet credits can be used up to 100% on any hotel or tour package booking on Travelytrip.</p>
               <p>5. <strong>Non-Transferable:</strong> Referral rewards cannot be exchanged for physical cash or transferred to other user accounts.</p>
             </div>
 

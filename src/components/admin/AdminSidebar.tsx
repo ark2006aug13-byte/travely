@@ -220,10 +220,10 @@ function SidebarContent({ counts }: { counts?: AdminSidebarCounts }) {
           <Link
             href="/admin/overview"
             className="flex items-center gap-2 group"
-            aria-label="Travely Admin Overview"
+            aria-label="Travelytrip Admin Overview"
           >
             <span className="font-black text-lg tracking-tight text-slate-900 dark:text-white font-heading">
-              travely<span className="text-blue-600">.</span>
+              travelytrip<span className="text-blue-600">.</span>
             </span>
             <span className="text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/60">
               ADMIN
@@ -316,7 +316,7 @@ export default function AdminSidebar({ counts }: { counts?: AdminSidebarCounts }
         >
           <div className="px-2.5 pt-1 pb-3 mb-1 border-b border-slate-100 dark:border-slate-800/80">
             <span className="font-black text-lg tracking-tight text-slate-900 dark:text-white font-heading">
-              travely<span className="text-blue-600">.</span>
+              travelytrip<span className="text-blue-600">.</span>
             </span>
           </div>
         </aside>

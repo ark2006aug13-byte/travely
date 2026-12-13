@@ -224,7 +224,7 @@ function resolvePackagesFromCatalog(
 }
 
 const FAQ_CONTEXT = `
-TRAVELY PLATFORM FACTS:
+TRAVELYTRIP PLATFORM FACTS:
 - Payments are safely processed via Razorpay (test mode).
 - ${POSITIVE_TRUST_LINE}
 - Bookings start as PENDING, providers mark them CONFIRMED or REJECTED.
@@ -344,7 +344,7 @@ export async function POST(req: NextRequest) {
       if (/refund|cancel|cancellation|policy|fee/.test(q)) {
         return {
           deterministic: true,
-          message: `Cancellation & Refund Policy on Travely:\n\n• Free cancellation up to 7 days before departure (100% full refund).\n• 50% Partial Refund between 2–6 days before departure.\n• ${POSITIVE_TRUST_LINE}\n• To initiate a cancellation, go to your Bookings tab or contact our 24/7 team.`,
+          message: `Cancellation & Refund Policy on Travelytrip:\n\n• Free cancellation up to 7 days before departure (100% full refund).\n• 50% Partial Refund between 2–6 days before departure.\n• ${POSITIVE_TRUST_LINE}\n• To initiate a cancellation, go to your Bookings tab or contact our 24/7 team.`,
           chips: ["View My Bookings", "📞 Talk to Support", "✨ Suggest a trip for me"],
         }
       }
@@ -411,7 +411,7 @@ export async function POST(req: NextRequest) {
         return {
           deterministic: true,
           message:
-            "To become a certified Travely provider and list your tours or adventures, go to /become-provider and submit your details. Our partnerships team verifies applications within 24 hours.",
+            "To become a certified Travelytrip provider and list your tours or adventures, go to /become-provider and submit your details. Our partnerships team verifies applications within 24 hours.",
           chips: ["Go to Provider Portal", "Explore Packages", "✨ Suggest a trip for me"],
         }
       }
@@ -625,7 +625,7 @@ export async function POST(req: NextRequest) {
       return {
         deterministic: false,
         message:
-          "Hi! I am your Travely AI Advisor. I can recommend curated travel packages, clarify booking & cancellation policies, or connect you with our experience specialists. How can I help you travel today?",
+          "Hi! I am your Travelytrip AI Advisor. I can recommend curated travel packages, clarify booking & cancellation policies, or connect you with our experience specialists. How can I help you travel today?",
         chips: [
           "🏖️ 3 Days in Goa under ₹12k",
           "⛰️ Weekend Rishikesh rafting",
@@ -658,7 +658,7 @@ export async function POST(req: NextRequest) {
       const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
       const modelName = process.env.GROQ_MODEL || "openai/gpt-oss-120b"
 
-      const systemPrompt = `You are Travely's friendly, high-conversion travel advisor.
+      const systemPrompt = `You are Travelytrip's friendly, high-conversion travel advisor.
 ${FAQ_CONTEXT}
 - Always be warm, helpful, and concise (2-3 sentences).
 - Highlight zero hidden charges, ₹999 slot reservation, and Free cancellation up to 7 days before departure.

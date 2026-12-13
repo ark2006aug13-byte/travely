@@ -67,9 +67,9 @@ export async function POST(req: NextRequest) {
       try {
         const resend = new Resend(process.env.RESEND_API_KEY)
         await resend.emails.send({
-          from: "Travely <onboarding@resend.dev>",
+          from: "Travelytrip <onboarding@resend.dev>",
           to: email,
-          subject: "Reset your Travely password",
+          subject: "Reset your Travelytrip password",
           html: `
         <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; color: #0d1b2f;">
           <h2 style="color: #0d1b2f;">Reset your password</h2>

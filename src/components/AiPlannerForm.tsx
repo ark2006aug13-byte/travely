@@ -596,7 +596,7 @@ export default function AiPlannerForm({
             </div>
           )}
 
-          {/* C. Match with Existing Travely Bookable Packages */}
+          {/* C. Match with Existing Travelytrip Bookable Packages */}
           {result.matchingPackage && (
             <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm flex flex-col sm:flex-row items-stretch">
               <div className="relative w-full sm:w-48 sm:min-w-[190px] h-32 sm:h-auto bg-slate-100 dark:bg-slate-800 shrink-0">
@@ -616,7 +616,7 @@ export default function AiPlannerForm({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider flex items-center gap-1">
-                      <span>🎒</span> Bookable Travely Package Match
+                      <span>🎒</span> Bookable Travelytrip Package Match
                     </span>
                     <button
                       type="button"

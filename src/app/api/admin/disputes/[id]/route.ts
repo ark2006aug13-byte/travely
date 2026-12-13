@@ -193,7 +193,7 @@ export async function PATCH(
 
       const refundMsg =
         requestedRefund > 0
-          ? ` A refund of ₹${Math.round(requestedRefund).toLocaleString("en-IN")} has been credited to your Travely Wallet.`
+          ? ` A refund of ₹${Math.round(requestedRefund).toLocaleString("en-IN")} has been credited to your Travelytrip Wallet.`
           : ""
       await tx.appNotification.create({
         data: {

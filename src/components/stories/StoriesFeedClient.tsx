@@ -1438,7 +1438,7 @@ export default function StoriesFeedClient({ initialStories }: StoriesFeedClientP
 
               {/* Milestone Tracker Note */}
               <div className="bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 rounded-xl p-3 text-[11px] text-amber-900 dark:text-amber-200 font-medium leading-relaxed">
-                🎯 Reach 100 likes on your verified story to automatically unlock ₹1,000 in your Travely Wallet.
+                🎯 Reach 100 likes on your verified story to automatically unlock ₹1,000 in your Travelytrip Wallet.
               </div>
 
               {/* Full-Width Primary Submit CTA */}
@@ -1674,7 +1674,7 @@ function StoryPostCard({
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false)
-                        alert("Story reported to moderators. Thank you for keeping Travely safe.")
+                        alert("Story reported to moderators. Thank you for keeping Travelytrip safe.")
                       }}
                       className="w-full px-4 py-2 text-xs font-medium text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 border-t border-slate-100 dark:border-slate-700 transition cursor-pointer"
                     >
@@ -2635,7 +2635,7 @@ function HostContactModal({
             View Package Details →
           </Link>
           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-            🔒 Travely Operator Guarantee • Verified Partner Communication
+            🔒 Travelytrip Operator Guarantee • Verified Partner Communication
           </p>
           <button
             type="button"

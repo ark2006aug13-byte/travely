@@ -154,7 +154,7 @@ export function PackageReviewsSection({
             Verified Traveler Reviews
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Feedback collected only from confirmed Travely bookings
+            Feedback collected only from confirmed Travelytrip bookings
           </p>
         </div>
 

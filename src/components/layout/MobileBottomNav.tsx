@@ -112,7 +112,7 @@ export default function MobileBottomNav() {
       <button
         type="button"
         onClick={handleOpenAiPlanner}
-        aria-label="Open Travely AI Trip Assistant"
+        aria-label="Open Travelytrip AI Trip Assistant"
         className="flex-1 min-h-[44px] min-w-[44px] h-11 flex flex-col items-center justify-end relative cursor-pointer focus:outline-none group"
       >
         <span className="bg-gradient-to-tr from-blue-600 to-indigo-500 text-white rounded-full p-3.5 shadow-lg shadow-blue-500/30 -translate-y-4 border-4 border-white dark:border-slate-900 active:scale-95 transition flex items-center justify-center group-hover:brightness-110">

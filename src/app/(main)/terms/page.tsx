@@ -3,9 +3,9 @@ import Link from "next/link"
 import { FileText, ShieldCheck, CreditCard, AlertCircle, Scale } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Travely",
+  title: "Terms of Service | Travelytrip",
   description:
-    "Review the Travely Terms of Service governing curated holiday bookings, ₹999 seat locks, verified providers, and traveler responsibilities.",
+    "Review the Travelytrip Terms of Service governing curated holiday bookings, ₹999 seat locks, verified providers, and traveler responsibilities.",
   alternates: { canonical: "/terms" },
 }
 
@@ -13,7 +13,7 @@ const SECTIONS = [
   {
     icon: FileText,
     title: "1. Platform Role & Verified Curators",
-    body: "Travely Technologies Inc. ('Travely') operates a curated travel marketplace connecting travelers with manually verified independent tour providers across India and international destinations. Every package displayed on Travely undergoes provider identity, safety, and pricing transparency verification before publication.",
+    body: "Travelytrip Technologies Inc. ('Travelytrip') operates a curated travel marketplace connecting travelers with manually verified independent tour providers across India and international destinations. Every package displayed on Travelytrip undergoes provider identity, safety, and pricing transparency verification before publication.",
   },
   {
     icon: CreditCard,
@@ -23,7 +23,7 @@ const SECTIONS = [
   {
     icon: ShieldCheck,
     title: "3. Cancellations & Refunds",
-    body: "Travely verified packages include Free cancellation up to 7 days before departure. Refunds for eligible cancellations and ₹999 lock adjustments are processed back to your original payment method in accordance with our Refund & Cancellation Policy.",
+    body: "Travelytrip verified packages include Free cancellation up to 7 days before departure. Refunds for eligible cancellations and ₹999 lock adjustments are processed back to your original payment method in accordance with our Refund & Cancellation Policy.",
   },
   {
     icon: AlertCircle,
@@ -33,7 +33,7 @@ const SECTIONS = [
   {
     icon: Scale,
     title: "5. Liability & Dispute Resolution",
-    body: "While Travely coordinates 24/7 traveler support and mediates disputes fairly, on-ground transport, accommodation, and adventure operations are delivered by the respective verified partner. Any disputes shall be governed by applicable Indian law with jurisdiction in New Delhi.",
+    body: "While Travelytrip coordinates 24/7 traveler support and mediates disputes fairly, on-ground transport, accommodation, and adventure operations are delivered by the respective verified partner. Any disputes shall be governed by applicable Indian law with jurisdiction in New Delhi.",
   },
 ]
 
@@ -57,7 +57,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-2">
-            Effective Date: January 1, 2026 · Travely Technologies Inc.
+            Effective Date: January 1, 2026 · Travelytrip Technologies Inc.
           </p>
         </div>
 

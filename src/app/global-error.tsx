@@ -21,7 +21,7 @@ export default function GlobalError({
             Temporary Server Issue
           </h1>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Something interrupted loading Travely. Click reload below to retry cleanly.
+            Something interrupted loading Travelytrip. Click reload below to retry cleanly.
           </p>
           <div className="flex items-center justify-center gap-2.5">
             <button

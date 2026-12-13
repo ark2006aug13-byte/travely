@@ -418,13 +418,13 @@ export default function Navbar() {
             <Link href="/" className="min-h-[44px] flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white font-heading group shrink-0">
               <Image
                 src="/logo-icon.png"
-                alt="Travely Logo"
+                alt="Travelytrip Logo"
                 width={30}
                 height={30}
                 className="h-7 sm:h-7.5 w-auto object-contain group-hover:scale-105 transition-transform"
               />
               <span>
-                travely<span className="text-blue-600">.</span>
+                travelytrip<span className="text-blue-600">.</span>
               </span>
             </Link>
 

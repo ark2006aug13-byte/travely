@@ -12,7 +12,7 @@ export interface LockPriceModalDetail {
 
 /**
  * Interactive Bottom Sheet Modal triggered globally via the `"open-lock-price-modal"`
- * custom window event. Explains Travely's ₹999 price-lock guarantee and free cancellation.
+ * custom window event. Explains Travelytrip's ₹999 price-lock guarantee and free cancellation.
  */
 export function LockPriceModal() {
   const [isMounted, setIsMounted] = useState(false)

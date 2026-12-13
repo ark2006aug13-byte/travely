@@ -4,9 +4,9 @@ import { Phone, Mail, Clock, MapPin } from "lucide-react"
 import ContactFormClient from "@/components/contact/ContactFormClient"
 
 export const metadata: Metadata = {
-  title: "Contact & 24/7 Support | Travely",
+  title: "Contact & 24/7 Support | Travelytrip",
   description:
-    "Reach Travely's 24/7 travel support desk for custom quotes, booking assistance, cancellations, or provider partnerships.",
+    "Reach Travelytrip's 24/7 travel support desk for custom quotes, booking assistance, cancellations, or provider partnerships.",
   alternates: { canonical: "/contact" },
 }
 
@@ -27,7 +27,7 @@ export default function ContactPage() {
             24/7 Traveler Concierge
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white font-heading">
-            Contact Travely Support
+            Contact Travelytrip Support
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-2 max-w-2xl leading-relaxed">
             Have a question about an upcoming batch, custom family trip, or refund status? Send us a message below and receive an instant reference code.
@@ -86,7 +86,7 @@ export default function ContactPage() {
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Headquarters</h3>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">New Delhi, India</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Travely Technologies Inc.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Travelytrip Technologies Inc.</p>
                 </div>
               </div>
             </div>

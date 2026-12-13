@@ -420,7 +420,7 @@ export default function AccountWorkspaceDropdown({
                         <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
-                        List your tours &amp; earn on Travely
+                        List your tours &amp; earn on Travelytrip
                       </p>
                     </div>
                   </div>

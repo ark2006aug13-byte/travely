@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       try {
         const client = twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!)
         await client.messages.create({
-          body: `Your Travely verification code is ${otp}. Valid for 10 minutes. Do not share this code.`,
+          body: `Your Travelytrip verification code is ${otp}. Valid for 10 minutes. Do not share this code.`,
           from: process.env.TWILIO_PHONE_NUMBER!,
           to: normalizedPhone,
         })

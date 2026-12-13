@@ -131,9 +131,9 @@ export default function PhoneLoginPage() {
 
           <div className="flex items-center">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <Image src="/logo-icon.png" alt="travely." width={32} height={32} className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
+              <Image src="/logo-icon.png" alt="travelytrip." width={32} height={32} className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
               <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
-                travely<span className="text-[var(--accent)]">.</span>
+                travelytrip<span className="text-[var(--accent)]">.</span>
               </span>
             </Link>
           </div>

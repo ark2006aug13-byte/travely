@@ -321,7 +321,7 @@ function generateLocalFallbackItinerary(
     proTips: [
       "Carry comfortable walking shoes and light layering for cooler evenings.",
       "Pre-reserve top-rated dining spots 24 hours in advance on weekends.",
-      "Travely verified packages include Free cancellation up to 7 days before departure.",
+      "Travelytrip verified packages include Free cancellation up to 7 days before departure.",
     ],
   }
 }
@@ -375,7 +375,7 @@ export async function POST(req: NextRequest) {
     ].filter(Boolean) as string[]
 
     const promptText = `
-You are Travely's Senior AI Travel Architect & Concierge.
+You are Travelytrip's Senior AI Travel Architect & Concierge.
 The traveler has requested a tailored itinerary with the following parameters:
 - Destination: "${targetDest}" (If the user wrote "Surprise Me", "Not sure", or left it blank/vague, select the single best real destination in India or Southeast Asia that matches their travel style and duration).
 - Duration: "${duration}"
@@ -482,7 +482,7 @@ Ensure the dailyItinerary has exactly the right number of days corresponding to 
               {
                 role: "system",
                 content:
-                  "You are an expert AI Travel Planner for Travely. You always output valid, parseable JSON conforming strictly to the requested schema.",
+                  "You are an expert AI Travel Planner for Travelytrip. You always output valid, parseable JSON conforming strictly to the requested schema.",
               },
               {
                 role: "user",

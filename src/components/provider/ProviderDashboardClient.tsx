@@ -200,7 +200,7 @@ export default function ProviderDashboardClient({
       showToast("Traveler has not provided a phone number.", "warning", "No Phone Provided")
       return
     }
-    const message = `Hello ${lead.travelerName}, this is your tour operator from Travely regarding your booking for "${lead.packageTitle}". Your ₹999 seat lock is active with remaining balance of ₹${lead.balanceDue.toLocaleString("en-IN")}. Please complete the payment to finalize your departure slot.`
+    const message = `Hello ${lead.travelerName}, this is your tour operator from Travelytrip regarding your booking for "${lead.packageTitle}". Your ₹999 seat lock is active with remaining balance of ₹${lead.balanceDue.toLocaleString("en-IN")}. Please complete the payment to finalize your departure slot.`
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`
     if (typeof window !== "undefined") {
       window.open(url, "_blank")
@@ -330,7 +330,7 @@ export default function ProviderDashboardClient({
   const handleInitiateWhatsApp = (name: string, phone: string) => {
     const cleanPhone = phone.replace(/[^0-9]/g, "")
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-      `Hello ${name}, this is your tour operator from Travely regarding your upcoming booking.`
+      `Hello ${name}, this is your tour operator from Travelytrip regarding your upcoming booking.`
     )}`
     if (typeof window !== "undefined") {
       window.open(url, "_blank")

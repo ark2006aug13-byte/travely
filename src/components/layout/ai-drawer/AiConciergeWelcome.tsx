@@ -46,7 +46,7 @@ function AiConciergeWelcomeComponent({
           Hey {displayName}! Where are we escaping next?
         </p>
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
-          Share your vibe, travel dates &amp; budget — I&apos;ll craft a 3-step plan and match verified Travely packages in seconds.
+          Share your vibe, travel dates &amp; budget — I&apos;ll craft a 3-step plan and match verified Travelytrip packages in seconds.
         </p>
       </div>
 

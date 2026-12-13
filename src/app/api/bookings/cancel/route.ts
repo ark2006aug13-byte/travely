@@ -282,7 +282,7 @@ export async function POST(req: NextRequest) {
           title: `Booking Cancelled: ${booking.package.title}`,
           body:
             refund.totalRefund > 0
-              ? `Your booking was cancelled under "${refund.slabLabel}". ${formattedRefund} has been credited to your Travely Wallet.`
+              ? `Your booking was cancelled under "${refund.slabLabel}". ${formattedRefund} has been credited to your Travelytrip Wallet.`
               : `Your booking was cancelled under "${refund.slabLabel}".`,
           href: "/bookings",
         },

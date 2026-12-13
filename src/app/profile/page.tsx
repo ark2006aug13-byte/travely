@@ -268,7 +268,7 @@ export default function ProfilePage() {
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-[var(--danger)] shrink-0 mt-0.5" />
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Are you sure you want to permanently delete your Travely account? Your personal details and active sessions will be removed immediately.
+                  Are you sure you want to permanently delete your Travelytrip account? Your personal details and active sessions will be removed immediately.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

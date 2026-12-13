@@ -17,7 +17,7 @@ const STATS_DATA: StatItem[] = [
 export default function StatsStrip() {
   return (
     <section
-      aria-label="Travely Milestones and Statistics"
+      aria-label="Travelytrip Milestones and Statistics"
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-6 sm:my-8"
     >
       <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm py-5 sm:py-6 px-4 sm:px-8 max-h-[160px] flex items-center">

@@ -11,7 +11,7 @@ import AdminOverviewClient, {
 } from "@/components/admin/AdminOverviewClient"
 
 export const metadata = {
-  title: "Super Admin Command Center | Travely",
+  title: "Super Admin Command Center | Travelytrip",
   description: "Platform KPIs, moderation queues, package approvals, and user governance.",
 }
 

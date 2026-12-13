@@ -277,7 +277,7 @@ export default function BecomeProviderClient({
               Become a Provider
             </h1>
             <p className="text-[var(--text-secondary)]">
-              List your travel packages and reach thousands of travelers on Travely.
+              List your travel packages and reach thousands of travelers on Travelytrip.
             </p>
           </div>
 
@@ -306,7 +306,7 @@ export default function BecomeProviderClient({
               Sign in to start onboarding
             </h2>
             <p className="text-[var(--text-secondary)] text-sm max-w-md mx-auto">
-              Sign in or create a Travely account to submit your business details, KYC verification, and payout setup.
+              Sign in or create a Travelytrip account to submit your business details, KYC verification, and payout setup.
             </p>
             <Link
               href="/login?callbackUrl=/become-provider"
@@ -544,7 +544,7 @@ export default function BecomeProviderClient({
                 : "Become a Provider"}
             </h1>
             <p className="text-[var(--text-secondary)]">
-              Complete your business capabilities, KYC verification, and payout setup to go live on Travely.
+              Complete your business capabilities, KYC verification, and payout setup to go live on Travelytrip.
             </p>
           </div>
           {isUpdatingPending && (
@@ -695,7 +695,7 @@ export default function BecomeProviderClient({
                   <div className="flex items-start gap-3">
                     <FileText className="w-4 h-4 text-[var(--text-muted)] mt-0.5 flex-shrink-0" />
                     <p className="text-[var(--text-muted)] text-xs leading-relaxed">
-                      By submitting, you confirm that your business, KYC, and payout details are accurate and agree to Travely&apos;s provider terms. Applications are reviewed within 1–2 business days.
+                      By submitting, you confirm that your business, KYC, and payout details are accurate and agree to Travelytrip&apos;s provider terms. Applications are reviewed within 1–2 business days.
                     </p>
                   </div>
                 </div>

@@ -23,7 +23,7 @@ function round2(value: number): number {
 }
 
 /**
- * Calculates traveler cancellation refunds according to Travely's tiered slab policy.
+ * Calculates traveler cancellation refunds according to Travelytrip's tiered slab policy.
  *
  * Rules:
  * - PENDING: 0 cash refund; debited wallet credits are refunded ONLY if `walletDebited === true`.

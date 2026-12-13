@@ -24,7 +24,7 @@ const REVIEWS_DATA: ReviewCard[] = [
     trip: "Booked: Swiss Alps Scenic Rail • June 2024",
     stars: 5,
     quote:
-      "Travely made our anniversary trip to Switzerland completely seamless and stress-free! The scenic train routes, boutique mountain chalets, and 24/7 concierge support made it the best vacation of our lives. 10/10 recommend to everyone!",
+      "Travelytrip made our anniversary trip to Switzerland completely seamless and stress-free! The scenic train routes, boutique mountain chalets, and 24/7 concierge support made it the best vacation of our lives. 10/10 recommend to everyone!",
     date: "✔ Verified Traveler",
   },
   {
@@ -35,7 +35,7 @@ const REVIEWS_DATA: ReviewCard[] = [
     trip: "Maldives Overwater Retreat • 5 Days",
     stars: 5,
     quote:
-      "Our honeymoon was pure perfection! The private speedboat pickup, sunset dolphin cruise, and complimentary candlelit beach dinner were beyond what we dreamed of. Thank you Travely!",
+      "Our honeymoon was pure perfection! The private speedboat pickup, sunset dolphin cruise, and complimentary candlelit beach dinner were beyond what we dreamed of. Thank you Travelytrip!",
     date: "Verified Booking • Sep 2026",
   },
   {
@@ -57,7 +57,7 @@ const REVIEWS_DATA: ReviewCard[] = [
     trip: "Kerala Backwaters & Houseboat • 5 Days",
     stars: 5,
     quote:
-      "Traveling with senior parents can be stressful, but the custom chauffeur and ground support provided by Travely were outstanding. Truly a five-star hospitality experience.",
+      "Traveling with senior parents can be stressful, but the custom chauffeur and ground support provided by Travelytrip were outstanding. Truly a five-star hospitality experience.",
     date: "Verified Booking • Aug 2026",
   },
 ]
@@ -133,7 +133,7 @@ export default function ReviewsCarousel() {
             Memories That Last a Lifetime
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl font-normal leading-relaxed">
-            Read honest experiences from travelers who explored the world through Travely
+            Read honest experiences from travelers who explored the world through Travelytrip
           </p>
         </div>
 

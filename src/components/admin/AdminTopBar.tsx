@@ -180,7 +180,7 @@ function AdminBreadcrumb() {
 
   return (
     <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-xs">
-      <span className="text-slate-400 dark:text-slate-500 font-medium">Travely Admin</span>
+      <span className="text-slate-400 dark:text-slate-500 font-medium">Travelytrip Admin</span>
       <span className="text-slate-300 dark:text-slate-600 font-bold">/</span>
       <span className="text-slate-800 dark:text-slate-200 font-bold tracking-tight">
         {getSection()}
@@ -489,16 +489,16 @@ export default function AdminTopBar({ user }: Props) {
         <Link
           href="/admin/overview"
           className="flex items-center gap-2 group shrink-0"
-          aria-label="Travely Admin Dashboard"
+          aria-label="Travelytrip Admin Dashboard"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-icon.png"
-            alt="Travely Logo"
+            alt="Travelytrip Logo"
             className="h-6 w-auto object-contain group-hover:scale-105 transition-transform"
           />
           <span className="font-black text-base tracking-tight text-slate-900 dark:text-white font-heading">
-            travely<span className="text-blue-600">.</span>
+            travelytrip<span className="text-blue-600">.</span>
           </span>
         </Link>
 
@@ -506,7 +506,7 @@ export default function AdminTopBar({ user }: Props) {
         <Suspense
           fallback={
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-xs">
-              <span className="text-slate-400 font-medium">Travely Admin</span>
+              <span className="text-slate-400 font-medium">Travelytrip Admin</span>
               <span className="text-slate-300 font-bold">/</span>
               <span className="text-slate-800 font-bold">Overview</span>
             </div>

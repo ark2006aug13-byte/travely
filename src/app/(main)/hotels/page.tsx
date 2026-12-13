@@ -28,7 +28,7 @@ export default function HotelsComingSoon() {
           </h1>
 
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-normal mb-6 leading-relaxed">
-            We are integrating 10,000+ handpicked boutique stays, 5-star luxury resorts, and homestays with exclusive Travely member rates.
+            We are integrating 10,000+ handpicked boutique stays, 5-star luxury resorts, and homestays with exclusive Travelytrip member rates.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-2.5">

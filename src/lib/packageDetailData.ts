@@ -1792,7 +1792,7 @@ export function getConsolidatedInclusions(
       (item) =>
         !/hotel|stay|resort|houseboat|accommodation|transfer|airport/i.test(item)
     ),
-    "24/7 dedicated Travely trip support & applicable taxes",
+    "24/7 dedicated Travelytrip trip support & applicable taxes",
   ]
 
   const uniqueIncluded: string[] = []
@@ -1940,7 +1940,7 @@ const SPITI_VERIFIED_REVIEWS: VerifiedReviewItem[] = [
     travelDateLabel: "Sep 2026",
     rating: 5,
     title: "Safe solo circuit with 24/7 WhatsApp concierge",
-    body: "Morning prayers at Key Monastery and mailing postcards from Hikkim were dream moments. Kaza homestays were spotless and warm, and Travely's WhatsApp concierge checked in every evening at altitude.",
+    body: "Morning prayers at Key Monastery and mailing postcards from Hikkim were dream moments. Kaza homestays were spotless and warm, and Travelytrip's WhatsApp concierge checked in every evening at altitude.",
     verifiedBooking: true,
   },
   {
@@ -1983,7 +1983,7 @@ function buildDestinationFallbackReviews(meta: DestinationMeta): VerifiedReviewI
       travelDateLabel: "Sep 2026",
       rating: 5,
       title: `Thoughtful pacing & 24/7 WhatsApp concierge`,
-      body: `Traveling solo to ${dest} felt completely safe and unhurried. The Travely WhatsApp concierge stayed proactive on daily timings, and the local guide uncovered hidden viewpoints we would have missed.`,
+      body: `Traveling solo to ${dest} felt completely safe and unhurried. The Travelytrip WhatsApp concierge stayed proactive on daily timings, and the local guide uncovered hidden viewpoints we would have missed.`,
       verifiedBooking: true,
     },
     {

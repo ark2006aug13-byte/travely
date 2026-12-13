@@ -7,8 +7,8 @@ import BecomeProviderClient from "./BecomeProviderClient"
 import type { ProviderProfileData } from "@/components/provider/ProviderSettingsClient"
 
 export const metadata = {
-  title: "Become a Provider | Travely",
-  description: "Apply to become a verified travel operator on Travely.",
+  title: "Become a Provider | Travelytrip",
+  description: "Apply to become a verified travel operator on Travelytrip.",
 }
 
 async function BecomeProviderGate() {

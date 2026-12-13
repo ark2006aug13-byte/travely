@@ -31,7 +31,7 @@ export default async function StoryDetailPage({
     ? `${story.package.destination}, ${story.package.country}`
     : story.location || "India"
   const authorName =
-    story.provider?.businessName || story.author?.name || "Travely Explorer"
+    story.provider?.businessName || story.author?.name || "Travelytrip Explorer"
   const isVerifiedAuthor =
     story.provider?.status === "VERIFIED" ||
     story.userBadge === "Verified Traveler" ||

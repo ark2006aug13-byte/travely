@@ -1089,7 +1089,7 @@ interface NoticeTemplate {
 
 const NOTICE_TEMPLATES: Record<"policy" | "support" | "bookings", NoticeTemplate> = {
   policy: {
-    fallbackName: "Travely",
+    fallbackName: "Travelytrip",
     intro: "Transparent Booking & Free Cancellation Policy:",
     budgetBadge: "✅ 100% Full Refund up to 48 hrs before departure",
     bullets: [
@@ -1098,7 +1098,7 @@ const NOTICE_TEMPLATES: Record<"policy" | "support" | "bookings", NoticeTemplate
       "Lock your trip slot @ ₹999 with Zero Hidden Charges",
     ],
     chips: ["🏖️ 3 Days in Goa under ₹12k", "⛰️ Weekend Rishikesh rafting", "📞 Talk to Support"],
-    typingLabel: "✨ Checking transparent Travely policies...",
+    typingLabel: "✨ Checking transparent Travelytrip policies...",
   },
   support: {
     fallbackName: "Concierge Support",
@@ -1110,7 +1110,7 @@ const NOTICE_TEMPLATES: Record<"policy" | "support" | "bookings", NoticeTemplate
       "Reserve any slot @ ₹999 with Zero Hidden Charges",
     ],
     chips: ["📞 Call Support (+91 98765 43210)", "💬 WhatsApp Support", "🏖️ 3 Days in Goa under ₹12k"],
-    typingLabel: "✨ Connecting you to Travely Concierge...",
+    typingLabel: "✨ Connecting you to Travelytrip Concierge...",
   },
   bookings: {
     fallbackName: "My Bookings",

@@ -10,7 +10,7 @@ export interface PackagesAiBannerProps {
 
 /**
  * High-contrast Slate/Royal Blue conversion banner placed below the packages grid
- * to launch the Travely AI custom package builder.
+ * to launch the Travelytrip AI custom package builder.
  */
 export function PackagesAiBanner({
   destination,

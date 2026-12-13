@@ -1346,7 +1346,7 @@ export default function NewPackagePage() {
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs space-y-2 text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Travely Verified Partner Assurance</span>
+                <span>Travelytrip Verified Partner Assurance</span>
               </div>
               <p className="text-[11px] leading-relaxed">
                 Your tour will automatically feature free cancellation badges, ₹999 price lock conversion funnels, and verified partner credibility seals.

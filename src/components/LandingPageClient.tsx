@@ -383,13 +383,13 @@ export default function LandingPageClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-1.5 mb-3">
-              <Image src="/logo-icon.png" alt="Travely" width={28} height={28} className="h-7 w-auto object-contain" />
+              <Image src="/logo-icon.png" alt="Travelytrip" width={28} height={28} className="h-7 w-auto object-contain" />
               <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                travely<span className="text-blue-600">.</span>
+                travelytrip<span className="text-blue-600">.</span>
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm font-normal">
-              Travely is your trusted holiday companion, handcrafting unforgettable journeys across 40+ destinations with curated stays, private transfers, and round-the-clock on-trip support.
+              Travelytrip is your trusted holiday companion, handcrafting unforgettable journeys across 40+ destinations with curated stays, private transfers, and round-the-clock on-trip support.
             </p>
           </div>
 
@@ -448,7 +448,7 @@ export default function LandingPageClient({
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-400 font-normal">
-          © 2026 Travely Technologies Inc. All rights reserved. Made with ❤️ for travelers worldwide.
+          © 2026 Travelytrip Technologies Inc. All rights reserved. Made with ❤️ for travelers worldwide.
         </div>
       </footer>
 

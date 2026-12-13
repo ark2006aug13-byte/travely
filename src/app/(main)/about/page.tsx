@@ -10,7 +10,7 @@ export default function AboutPage() {
 
   const faqs = [
     {
-      q: "How does Travely verify tour providers?",
+      q: "How does Travelytrip verify tour providers?",
       a: "Every provider submits business registration, GST/PAN documentation, and operational references. Our trust team reviews every listing before it goes live.",
     },
     {
@@ -18,8 +18,8 @@ export default function AboutPage() {
       a: "You can reserve your preferred departure batch for just ₹999 per person today and pay the remaining balance 7 days before departure with zero hidden charges.",
     },
     {
-      q: "What is Travely's cancellation and refund policy?",
-      a: "Free cancellation up to 7 days before departure on all verified Travely packages. Cancellations between 2–6 days qualify for a 50% refund.",
+      q: "What is Travelytrip's cancellation and refund policy?",
+      a: "Free cancellation up to 7 days before departure on all verified Travelytrip packages. Cancellations between 2–6 days qualify for a 50% refund.",
     },
     {
       q: "How do I reach 24/7 trip support?",
@@ -31,7 +31,7 @@ export default function AboutPage() {
     {
       icon: <Shield className="w-5 h-5 text-[var(--accent)]" />,
       title: "Trust & Safety",
-      desc: "Every provider is manually verified. We run background checks and review documentation before anyone can list a package on Travely.",
+      desc: "Every provider is manually verified. We run background checks and review documentation before anyone can list a package on Travelytrip.",
     },
     {
       icon: <Star className="w-5 h-5 text-[var(--accent)]" />,
@@ -79,7 +79,7 @@ export default function AboutPage() {
             </span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed font-normal">
-            Travely was built to make quality travel accessible to everyone — by connecting travelers with trusted local providers who know their destinations best.
+            Travelytrip was built to make quality travel accessible to everyone — by connecting travelers with trusted local providers who know their destinations best.
           </p>
         </div>
       </section>
@@ -117,10 +117,10 @@ export default function AboutPage() {
               </h2>
               <div className="space-y-3 sm:space-y-4 text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed font-normal">
                 <p>
-                  We started Travely because we saw a gap — travelers couldn&apos;t find trustworthy, curated packages, and small travel providers couldn&apos;t reach their audience. We built a platform that solves both problems.
+                  We started Travelytrip because we saw a gap — travelers couldn&apos;t find trustworthy, curated packages, and small travel providers couldn&apos;t reach their audience. We built a platform that solves both problems.
                 </p>
                 <p>
-                  Today, Travely connects thousands of travelers with verified local experts across India and beyond. Every package is handpicked, every provider is verified, and every booking is secure.
+                  Today, Travelytrip connects thousands of travelers with verified local experts across India and beyond. Every package is handpicked, every provider is verified, and every booking is secure.
                 </p>
               </div>
             </div>
@@ -226,7 +226,7 @@ export default function AboutPage() {
               Ready to start your journey?
             </h2>
             <p className="text-slate-500 dark:text-slate-400 mb-6 sm:mb-8 text-xs sm:text-sm md:text-base font-normal max-w-xl mx-auto">
-              Join thousands of travelers who trust Travely for their adventures.
+              Join thousands of travelers who trust Travelytrip for their adventures.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link

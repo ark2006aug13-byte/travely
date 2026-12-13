@@ -129,13 +129,13 @@ function SignupFormContent() {
             <Link href="/" className="inline-flex items-center gap-2.5 group mb-8">
               <Image
                 src="/logo-icon.png"
-                alt="travely."
+                alt="travelytrip."
                 width={36}
                 height={36}
                 className="h-9 w-auto object-contain group-hover:scale-105 transition-transform"
               />
               <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
-                travely<span className="text-[var(--accent)]">.</span>
+                travelytrip<span className="text-[var(--accent)]">.</span>
               </span>
             </Link>
             <div className="space-y-4">
@@ -146,7 +146,7 @@ function SignupFormContent() {
                 Explore without <br />
                 boundaries with <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[var(--accent-bright)]">
-                  Travely.
+                  Travelytrip.
                 </span>
               </h2>
             </div>
@@ -172,11 +172,11 @@ function SignupFormContent() {
       {/* Right Panel */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-8 bg-[var(--surface)] shadow-[-20px_0_40px_rgba(0,0,0,0.02)] z-10 overflow-y-auto">
         <div className="w-full max-w-md space-y-4 animate-in fade-in slide-in-from-bottom-3 duration-300">
-          {/* Mobile Travely Logo */}
+          {/* Mobile Travelytrip Logo */}
           <Link href="/" className="inline-flex items-center gap-2 lg:hidden mb-2">
-            <Image src="/logo-icon.png" alt="travely." width={28} height={28} className="h-7 w-auto object-contain" />
+            <Image src="/logo-icon.png" alt="travelytrip." width={28} height={28} className="h-7 w-auto object-contain" />
             <span className="text-xl font-black font-heading tracking-tight text-[var(--text)]">
-              travely<span className="text-[var(--accent)]">.</span>
+              travelytrip<span className="text-[var(--accent)]">.</span>
             </span>
           </Link>
 
@@ -185,7 +185,7 @@ function SignupFormContent() {
               Create account
             </h1>
             <p className="text-[var(--text-secondary)] text-xs sm:text-sm">
-              Join Travely and start planning extraordinary journeys
+              Join Travelytrip and start planning extraordinary journeys
             </p>
           </div>
 

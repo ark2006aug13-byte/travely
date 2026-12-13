@@ -9,7 +9,7 @@ import AdminQualityClient, {
 } from "@/components/admin/AdminQualityClient"
 
 export const metadata = {
-  title: "Quality Radar & Disputes | Admin | Travely",
+  title: "Quality Radar & Disputes | Admin | Travelytrip",
 }
 
 export default async function AdminQualityPage() {

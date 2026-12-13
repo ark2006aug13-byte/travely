@@ -881,7 +881,7 @@ export default function AiPlannerDrawer() {
                 id="ai-planner-drawer-title"
                 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate"
               >
-                ✨ Travely AI Trip Assistant
+                ✨ Travelytrip AI Trip Assistant
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 Tell me your vibe, dates &amp; budget
@@ -969,13 +969,13 @@ export default function AiPlannerDrawer() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything (e.g. 5D Kashmir with family)..."
-            aria-label="Ask Travely AI Trip Assistant"
+            aria-label="Ask Travelytrip AI Trip Assistant"
             className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-800/90 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 border border-transparent rounded-full pl-4 pr-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            aria-label="Send message to Travely AI"
+            aria-label="Send message to Travelytrip AI"
             className="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 text-white flex items-center justify-center shadow-md shadow-blue-600/25 shrink-0 active:scale-95 transition cursor-pointer disabled:cursor-not-allowed"
           >
             {loading ? (

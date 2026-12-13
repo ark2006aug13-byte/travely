@@ -27,7 +27,7 @@ export async function ensureVerifiedProvider(user: {
         update: { status: "VERIFIED" },
         create: {
           userId: user.id,
-          businessName: `${user.name || "Travely Admin"} Expeditions`,
+          businessName: `${user.name || "Travelytrip Admin"} Expeditions`,
           description: "Super Admin operations & verified partner hub.",
           baseCity: "New Delhi",
           phone: user.email || "+91 98765 43210",

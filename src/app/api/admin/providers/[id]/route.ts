@@ -133,7 +133,7 @@ export async function PATCH(
       const notificationCopy: Record<typeof status, { title: string; body: string; href: string }> = {
         VERIFIED: {
           title: "Provider Account Verified!",
-          body: `Congratulations! ${provider.businessName} is now verified on Travely. You can publish packages and receive bookings.`,
+          body: `Congratulations! ${provider.businessName} is now verified on Travelytrip. You can publish packages and receive bookings.`,
           href: "/provider/dashboard",
         },
         REJECTED: {

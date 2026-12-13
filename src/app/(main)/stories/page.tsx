@@ -4,7 +4,7 @@ import { fetchCommunityStories } from "@/lib/communityStories"
 import StoriesFeedClient from "@/components/stories/StoriesFeedClient"
 
 export const metadata = {
-  title: "Travel Stories & Community Feed | Travely",
+  title: "Travel Stories & Community Feed | Travelytrip",
   description:
     "Explore authentic community travel logs, photos, and insider guides. Book handcrafted packages inspired by real travelers.",
 }

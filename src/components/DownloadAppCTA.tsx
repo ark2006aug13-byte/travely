@@ -12,7 +12,7 @@ export default function DownloadAppCTA() {
   }, [appNotice])
   return (
     <section
-      aria-label="Download Travely Mobile App"
+      aria-label="Download Travelytrip Mobile App"
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-6 sm:my-10"
     >
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-5 sm:p-8 lg:p-10 shadow-xl border border-blue-900/40">
@@ -35,7 +35,7 @@ export default function DownloadAppCTA() {
             </h2>
 
             <p className="text-sm text-slate-300 leading-relaxed font-normal">
-              Download the Travely app for exclusive mobile-only deals, offline itineraries, 24/7 on-trip chat support, and real-time gate change alerts.
+              Download the Travelytrip app for exclusive mobile-only deals, offline itineraries, 24/7 on-trip chat support, and real-time gate change alerts.
             </p>
 
             {/* Feature Highlights Pills */}
@@ -66,7 +66,7 @@ export default function DownloadAppCTA() {
               <button
                 type="button"
                 onClick={() =>
-                  setAppNotice("Travely iOS App is launching soon on the Apple App Store. Meanwhile, use Travely seamlessly in Safari or Chrome!")
+                  setAppNotice("Travelytrip iOS App is launching soon on the Apple App Store. Meanwhile, use Travelytrip seamlessly in Safari or Chrome!")
                 }
                 className="flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 transition cursor-pointer shadow-sm active:scale-95"
               >
@@ -83,7 +83,7 @@ export default function DownloadAppCTA() {
               <button
                 type="button"
                 onClick={() =>
-                  setAppNotice("Travely Android App is launching soon on Google Play. Meanwhile, install Travely as a web app from your browser!")
+                  setAppNotice("Travelytrip Android App is launching soon on Google Play. Meanwhile, install Travelytrip as a web app from your browser!")
                 }
                 className="flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 transition cursor-pointer shadow-sm active:scale-95"
               >
