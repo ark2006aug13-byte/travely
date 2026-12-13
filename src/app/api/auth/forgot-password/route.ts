@@ -2,54 +2,90 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { Resend } from "resend"
 import crypto from "crypto"
+import { z } from "zod"
+import { readJson } from "@/lib/http"
+import { checkIpRateLimit } from "@/lib/providerAuth"
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+const forgotSchema = z.object({
+  email: z.string().trim().email("Valid email is required").max(254),
+})
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json()
+    const rate = await checkIpRateLimit(req, "forgot-password")
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 }
+      )
+    }
 
-    if (!email) {
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
+
+    const parsed = forgotSchema.safeParse(parsedBody.data)
+    if (!parsed.success) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 })
     }
 
-    const user = await prisma.user.findUnique({ where: { email } })
+    const email = parsed.data.email.toLowerCase()
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, deletedAt: true },
+    })
 
-    // Always return success even if user doesn't exist (security)
-    if (!user) {
+    // Always return uniform success even if user doesn't exist or is deleted (anti-enumeration)
+    if (!user || user.deletedAt) {
       return NextResponse.json({ message: "Reset link sent" }, { status: 200 })
     }
 
-    // Generate token
-    const token = crypto.randomBytes(32).toString("hex")
+    const rawToken = crypto.randomBytes(32).toString("hex")
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex")
     const expires = new Date(Date.now() + 1000 * 60 * 60) // 1 hour
+    const identifier = `password-reset:${email}`
 
-    // Save token to DB
-    await prisma.verificationToken.upsert({
-      where: { identifier_token: { identifier: email, token } },
-      update: { token, expires },
-      create: { identifier: email, token, expires },
+    await prisma.$transaction(async (tx) => {
+      await tx.verificationToken.deleteMany({
+        where: { identifier: { in: [identifier, email] } },
+      })
+      await tx.verificationToken.create({
+        data: { identifier, token: tokenHash, expires },
+      })
     })
 
-    const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password?token=${token}&email=${email}`
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : "http://localhost:3000")
+    ).replace(/\/$/, "")
+    const resetUrl = `${baseUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`
 
-    // Send email
-    await resend.emails.send({
-      from: "Travely <onboarding@resend.dev>",
-      to: email,
-      subject: "Reset your Travely password",
-      html: `
-        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-          <h2 style="color: #111;">Reset your password</h2>
-          <p style="color: #555;">Click the button below to reset your password. This link expires in 1 hour.</p>
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY)
+        await resend.emails.send({
+          from: "Travely <onboarding@resend.dev>",
+          to: email,
+          subject: "Reset your Travely password",
+          html: `
+        <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; color: #0d1b2f;">
+          <h2 style="color: #0d1b2f;">Reset your password</h2>
+          <p style="color: #51647d;">Click the button below to reset your password. This link expires in 1 hour.</p>
           <a href="${resetUrl}" 
-             style="display: inline-block; background: #40916c; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 16px 0;">
+             style="display: inline-block; background: #0053e6; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 16px 0;">
             Reset password
           </a>
-          <p style="color: #999; font-size: 12px;">If you didn't request this, ignore this email.</p>
+          <p style="color: #8a9aae; font-size: 12px;">If you didn't request this, ignore this email.</p>
         </div>
       `,
-    })
+        })
+      } catch (mailError) {
+        console.error("Forgot password: failed to send reset email:", mailError)
+      }
+    }
 
     return NextResponse.json({ message: "Reset link sent" }, { status: 200 })
   } catch (error) {

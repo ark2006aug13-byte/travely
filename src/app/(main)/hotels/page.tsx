@@ -1,38 +1,53 @@
 import Link from "next/link"
-import { Building2, ArrowLeft, Bell } from "lucide-react"
+import { Building2, ArrowLeft, Compass } from "lucide-react"
 
 export default function HotelsComingSoon() {
   return (
-    <div className="min-h-screen bg-[var(--bg)] pt-32 pb-16 px-6 flex flex-col items-center justify-center text-center">
-      <div className="max-w-md w-full premium-panel p-8 md:p-10 rounded-[2.5rem] relative overflow-hidden shadow-2xl">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-soft)] rounded-full blur-[40px] -z-10 opacity-70" />
-        
-        <div className="w-20 h-20 bg-[var(--accent-soft)] text-[var(--accent)] rounded-3xl flex items-center justify-center mx-auto mb-8 animate-bounce">
-          <Building2 className="w-10 h-10" />
-        </div>
-
-        <h1 className="text-3xl md:text-4xl font-bold text-[var(--text)] font-heading mb-4">
-          Hotels Booking
-        </h1>
-        
-        <div className="inline-block px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-semibold uppercase tracking-wider mb-6">
-          Coming Soon
-        </div>
-
-        <p className="text-[var(--text-secondary)] text-base mb-8 leading-relaxed">
-          We are building connections with premium hotels, resorts, and homestays worldwide to offer you curated stays. Stay tuned!
-        </p>
-
-        <div className="flex flex-col gap-3">
-          <button className="w-full py-4 rounded-2xl brand-gradient text-[var(--on-accent)] font-semibold transition-all hover:shadow-[var(--shadow-lg)] flex items-center justify-center gap-2">
-            <Bell className="w-4 h-4" />
-            Notify Me When Available
-          </button>
-          
-          <Link href="/" className="w-full py-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] font-semibold transition-all hover:bg-[var(--surface-2)] flex items-center justify-center gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Home
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pt-10 pb-16 px-4 sm:px-6">
+      <div className="max-w-xl mx-auto">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-4">
+          <Link href="/" className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+            Home
           </Link>
+          <span className="text-slate-300 dark:text-slate-600">/</span>
+          <span className="text-slate-700 dark:text-slate-200 font-semibold">Hotels</span>
+        </nav>
+
+        <div className="text-center p-8 sm:p-10 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm relative overflow-hidden">
+          <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
+            <Building2 className="w-8 h-8" />
+          </div>
+
+          <div className="inline-block px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/50 dark:border-blue-800/50 text-blue-600 dark:text-blue-400 text-[11px] font-semibold tracking-wide uppercase mb-3">
+            Coming Soon • Super-App Integration
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-heading mb-3">
+            Hotel & Resort Stays
+          </h1>
+
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-normal mb-6 leading-relaxed">
+            We are integrating 10,000+ handpicked boutique stays, 5-star luxury resorts, and homestays with exclusive Travely member rates.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center gap-2.5">
+            <Link
+              href="/packages"
+              className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md shadow-blue-600/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Explore Stays in Packages</span>
+            </Link>
+
+            <Link
+              href="/"
+              className="w-full sm:w-auto py-3 px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center justify-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back Home</span>
+            </Link>
+          </div>
         </div>
       </div>
     </div>

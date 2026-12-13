@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 /*
    Premium light theme is the default brand experience.
    Tune the product palette here; components should consume these tokens.
@@ -39,9 +41,9 @@
   --danger-soft: rgba(199, 53, 63, 0.1);
   --danger-soft-hover: rgba(199, 53, 63, 0.16);
   --danger-border: rgba(199, 53, 63, 0.22);
-  --info: #2563eb;
-  --info-soft: rgba(37, 99, 235, 0.1);
-  --info-border: rgba(37, 99, 235, 0.22);
+  --info: #0053e6;
+  --info-soft: rgba(0, 83, 230, 0.1);
+  --info-border: rgba(0, 83, 230, 0.22);
   --premium: #a06918;
   --premium-soft: rgba(160, 105, 24, 0.12);
   --premium-border: rgba(160, 105, 24, 0.24);
@@ -59,6 +61,7 @@
   --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
 }
 
+.dark,
 [data-theme="dark"] {
   --bg: #07111f;
   --bg-secondary: #0a1a2d;
@@ -118,6 +121,9 @@
 
 html {
   background: var(--bg);
+  overflow-x: clip;
+  max-width: 100vw;
+  width: 100%;
 }
 
 body {
@@ -129,6 +135,9 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  max-width: 100vw;
+  width: 100%;
 }
 
 a {
@@ -166,13 +175,64 @@ textarea {
   color: var(--on-accent);
 }
 
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 
+.no-scrollbar,
+.scrollbar-none,
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pillSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pill-down {
+  animation: pillSlideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-backdrop-fade {
+  animation: backdropFadeIn 0.2s ease-out forwards;
 }
 
 .brand-mark {
@@ -201,7 +261,7 @@ textarea {
   font-family: var(--font-heading);
 }
 
-.font-body {
+.font-sans {
   font-family: var(--font-sans);
 }
 

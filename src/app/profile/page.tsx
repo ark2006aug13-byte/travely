@@ -1,11 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { useSession } from "next-auth/react"
+import Image from "next/image"
+import { signOut, useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Loader2, User, Mail, Lock, Check, Eye, EyeOff } from "lucide-react"
+import { Loader2, User, Mail, Lock, Check, Eye, EyeOff, AlertTriangle } from "lucide-react"
 
 const profileSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -32,10 +33,14 @@ export default function ProfilePage() {
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNew, setShowNew] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
 
   const profileForm = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
     defaultValues: { name: session?.user?.name ?? "" },
+    values: { name: session?.user?.name ?? "" },
   })
 
   const passwordForm = useForm<PasswordForm>({
@@ -86,8 +91,29 @@ export default function ProfilePage() {
     }
   }
 
-  const isOAuthUser = !session?.user?.email?.includes("@") === false &&
-    session?.user?.image?.includes("google")
+  // Heuristic: users whose avatar comes from Google OAuth (they may not have a local password)
+  const isOAuthUser = /google|ggpht|lh3\.googleusercontent/.test(session?.user?.image ?? "")
+
+  const handleDeleteAccount = async () => {
+    setDeleteError("")
+    setIsDeleting(true)
+    try {
+      const res = await fetch("/api/user/profile", { method: "DELETE" })
+      if (!res.ok) {
+        const json = await res.json().catch(() => null)
+        setDeleteError(json?.error || "Failed to delete account. Please try again.")
+        setIsDeleting(false)
+        return
+      }
+      if (typeof window !== "undefined") {
+        sessionStorage.clear()
+      }
+      await signOut({ callbackUrl: "/" })
+    } catch {
+      setDeleteError("Network error while deleting account. Please try again.")
+      setIsDeleting(false)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[var(--bg)] pt-24">
@@ -102,7 +128,7 @@ export default function ProfilePage() {
         <div className="flex items-center gap-4 p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="w-16 h-16 rounded-full bg-[var(--accent-soft)] border-2 border-[color:var(--accent-border-strong)] flex items-center justify-center overflow-hidden flex-shrink-0">
             {session?.user?.image ? (
-              <img src={session.user.image} alt="" className="w-full h-full object-cover" />
+              <Image src={session.user.image} alt="" width={64} height={64} unoptimized className="w-full h-full object-cover" />
             ) : (
               <span className="text-[var(--accent)] text-2xl font-bold font-heading">
                 {session?.user?.name?.[0]?.toUpperCase() ?? "U"}
@@ -170,7 +196,7 @@ export default function ProfilePage() {
             Change Password
           </h2>
 
-          {session?.user?.image?.includes("googleusercontent") ? (
+          {isOAuthUser ? (
             <p className="text-[var(--text-muted)] text-sm">
               You signed in with Google. Password change is not available for Google accounts.
             </p>
@@ -223,9 +249,58 @@ export default function ProfilePage() {
         <div className="p-6 rounded-2xl border border-[color:var(--danger-border)] bg-[var(--danger-soft)] space-y-3">
           <h2 className="text-[var(--text)] font-semibold">Danger Zone</h2>
           <p className="text-[var(--text-secondary)] text-sm">Once you delete your account, there is no going back.</p>
-          <button className="px-4 py-2 rounded-xl border border-[color:var(--danger-border)] text-[var(--danger)] hover:bg-[var(--danger-soft)] text-sm transition-colors">
-            Delete Account
-          </button>
+          {deleteError && (
+            <p className="text-[var(--danger)] text-xs font-medium">{deleteError}</p>
+          )}
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError("")
+                setConfirmDelete(true)
+              }}
+              className="px-4 py-2 rounded-xl border border-[color:var(--danger-border)] text-[var(--danger)] hover:bg-[var(--danger-soft)] text-sm transition-colors cursor-pointer"
+            >
+              Delete Account
+            </button>
+          ) : (
+            <div className="p-4 rounded-xl border border-[color:var(--danger-border)] bg-[var(--surface)] space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-[var(--danger)] shrink-0 mt-0.5" />
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Are you sure you want to permanently delete your Travely account? Your personal details and active sessions will be removed immediately.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={handleDeleteAccount}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <span>Confirm Permanent Deletion</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => {
+                    setConfirmDelete(false)
+                    setDeleteError("")
+                  }}
+                  className="px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)] text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -33,10 +33,17 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env
 .env.local
+.env*.local
 .env.development.local
 .env.test.local
 .env.production.local
 *.env.local
+
+# local scratch & ad-hoc test scripts
+scratch/
+test-*.js
+server_error_log.txt
+run_dev.js
 
 # vercel
 .vercel

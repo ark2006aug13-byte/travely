@@ -1,6 +1,7 @@
 import { auth } from "@/auth"
 import { redirect, notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import { ensureVerifiedProvider, isUserAdmin } from "@/lib/providerAuth"
 import EditDetailsClient from "@/components/provider/EditDetailsClient"
 
 export default async function EditDetailsPage({
@@ -13,13 +14,12 @@ export default async function EditDetailsPage({
 
   const { id } = await params
 
-  const provider = await prisma.provider.findUnique({
-    where: { userId: session.user.id },
-  })
+  const provider = await ensureVerifiedProvider(session.user)
   if (!provider) redirect("/become-provider")
 
+  const isAdmin = isUserAdmin(session.user.role, session.user.email)
   const pkg = await prisma.package.findFirst({
-    where: { id, providerId: provider.id },
+    where: { id, ...(isAdmin ? {} : { providerId: provider.id }) },
     include: {
       itinerary: {
         orderBy: { day: "asc" },

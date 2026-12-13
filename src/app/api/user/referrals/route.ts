@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse, connection } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { generateReferralCode } from "@/lib/referral"
 
-export async function GET(req: NextRequest) {
+export async function GET() {
+  await connection()
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     const userId = session.user.id
 
     // Fetch user and check if code and wallet exists
-    let user = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
         referralCode: true,

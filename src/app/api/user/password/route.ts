@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
 import bcrypt from "bcryptjs"
+import { z } from "zod"
+import { readJson } from "@/lib/http"
+
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(6, "New password must be at least 6 characters").max(128),
+})
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -10,21 +17,33 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { currentPassword, newPassword } = await req.json()
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
 
-    if (!currentPassword || !newPassword) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 })
+    const parsed = passwordSchema.safeParse(parsedBody.data)
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid password input" },
+        { status: 400 }
+      )
     }
+
+    const { currentPassword, newPassword } = parsed.data
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { password: true },
+      select: { password: true, deletedAt: true },
     })
 
-    if (!user?.password) {
-      return NextResponse.json({
-        error: "Password change not available for OAuth accounts"
-      }, { status: 400 })
+    if (!user || user.deletedAt) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 })
+    }
+
+    if (!user.password) {
+      return NextResponse.json(
+        { error: "Password change not available for OAuth accounts" },
+        { status: 400 }
+      )
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password)
@@ -33,9 +52,23 @@ export async function PATCH(req: NextRequest) {
     }
 
     const hashed = await bcrypt.hash(newPassword, 12)
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { password: hashed },
+    const revokedAt = Date.now()
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: session.user.id },
+        data: { password: hashed },
+      })
+      await tx.verificationToken.deleteMany({
+        where: { identifier: `session-revoked:${session.user.id}` },
+      })
+      await tx.verificationToken.create({
+        data: {
+          identifier: `session-revoked:${session.user.id}`,
+          token: `revoked:${session.user.id}:${revokedAt}`,
+          expires: new Date(revokedAt + 30 * 24 * 60 * 60 * 1000),
+        },
+      })
     })
 
     return NextResponse.json({ message: "Password updated" })

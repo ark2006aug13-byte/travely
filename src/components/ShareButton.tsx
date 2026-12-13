@@ -31,7 +31,17 @@ export default function ShareButton({ title, description, slug, iconOnly = false
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setIsMobileShareSupported(typeof navigator.share !== "undefined" && typeof navigator.canShare === "function")
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) {
+        setIsMobileShareSupported(
+          typeof navigator.share !== "undefined" && typeof navigator.canShare === "function"
+        )
+      }
+    })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -125,7 +135,7 @@ export default function ShareButton({ title, description, slug, iconOnly = false
       {iconOnly ? (
         <button
           onClick={handleMainButtonClick}
-          className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--overlay-strong)] hover:bg-white text-[var(--on-dark)] hover:text-[var(--accent)] backdrop-blur-md border border-[var(--border)] shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer z-10"
+          className="w-8 h-8 rounded-full flex items-center justify-center bg-white/80 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer z-10"
           aria-expanded={isOpen}
           aria-haspopup="true"
         >
@@ -134,18 +144,18 @@ export default function ShareButton({ title, description, slug, iconOnly = false
       ) : (
         <button
           onClick={handleMainButtonClick}
-          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[var(--text)] border border-[var(--border)] text-xs font-bold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-sm"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 shadow-sm transition-all cursor-pointer"
           aria-expanded={isOpen}
           aria-haspopup="true"
         >
-          <Share2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+          <Share2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
           <span>Share</span>
         </button>
       )}
 
       {/* Dropdown Menu (Desktop) */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-[var(--elevated)] border border-[var(--border)] shadow-[var(--shadow-lg)] p-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-200">
           
           {/* Copy Link Button */}
           <button
@@ -189,7 +199,7 @@ export default function ShareButton({ title, description, slug, iconOnly = false
 
       {/* Premium Toast Notification */}
       {showToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[#0d1b2f] text-white dark:bg-[#f6fbff] dark:text-[#0d1b2f] px-5 py-3.5 rounded-2xl shadow-[var(--shadow-lg)] border border-white/10 dark:border-black/10 animate-in slide-in-from-bottom-4 duration-300 font-sans text-xs font-bold">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[var(--text)] text-[var(--bg)] px-5 py-3.5 rounded-2xl shadow-[var(--shadow-lg)] border border-white/10 dark:border-black/10 animate-in slide-in-from-bottom-4 duration-300 font-sans text-xs font-bold">
           <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
           <span>Link copied to clipboard!</span>
         </div>

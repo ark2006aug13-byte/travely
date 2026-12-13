@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, connection } from "next/server"
 import { prisma } from "@/lib/prisma"
 
 export async function GET(req: NextRequest) {
+  await connection()
   try {
     const { searchParams } = new URL(req.url)
     const packageId = searchParams.get("packageId")
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
 
     const pkg = await prisma.package.findUnique({
       where: { id: packageId },
-      select: { providerId: true }
+      select: { providerId: true, category: true }
     })
 
     if (!pkg) {
@@ -26,12 +27,20 @@ export async function GET(req: NextRequest) {
         startDate: { lte: new Date() },
         endDate: { gte: new Date() },
         OR: [
-          { fundedBy: "ADMIN" },
+          {
+            fundedBy: "ADMIN",
+            OR: [
+              { applicabilities: { none: {} } },
+              { applicabilities: { some: { type: "CATEGORY", value: pkg.category } } },
+              { applicabilities: { some: { type: "LISTING", value: packageId } } }
+            ]
+          },
           {
             fundedBy: "PROVIDER",
             providerId: pkg.providerId,
             OR: [
               { applicabilities: { none: {} } },
+              { applicabilities: { some: { type: "CATEGORY", value: pkg.category } } },
               { applicabilities: { some: { type: "LISTING", value: packageId } } }
             ]
           }
@@ -52,7 +61,7 @@ export async function GET(req: NextRequest) {
       }))
     })
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Available coupons GET error:", error)
     return NextResponse.json({ error: "Failed to fetch available coupons" }, { status: 500 })
   }

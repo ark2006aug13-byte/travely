@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Plus, Trash2, Loader2, Calendar } from "lucide-react"
 
 type DateSlot = {
@@ -28,17 +28,34 @@ export default function ManageDates({ packageId }: Props) {
     spotsLeft: 10,
   })
 
-  useEffect(() => {
-    fetchDates()
+  const fetchDates = useCallback(async () => {
+    setLoading(true)
+    setError("")
+    try {
+      const res = await fetch(`/api/provider/packages/${packageId}/dates`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || "Failed to load available dates")
+        return
+      }
+      setDates(data.dates ?? [])
+    } catch {
+      setError("Network error while loading dates")
+    } finally {
+      setLoading(false)
+    }
   }, [packageId])
 
-  const fetchDates = async () => {
-    setLoading(true)
-    const res = await fetch(`/api/provider/packages/${packageId}/dates`)
-    const data = await res.json()
-    setDates(data.dates ?? [])
-    setLoading(false)
-  }
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(async () => {
+      if (!active) return
+      await fetchDates()
+    })
+    return () => {
+      active = false
+    }
+  }, [fetchDates])
 
   const addDate = async () => {
     if (!newDate.startDate || !newDate.endDate) {
@@ -57,29 +74,44 @@ export default function ManageDates({ packageId }: Props) {
     setError("")
     setSaving(true)
 
-    const res = await fetch(`/api/provider/packages/${packageId}/dates`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newDate),
-    })
+    try {
+      const res = await fetch(`/api/provider/packages/${packageId}/dates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newDate),
+      })
 
-    if (res.ok) {
-      setSuccess("Date added successfully!")
-      setNewDate({ startDate: "", endDate: "", spotsLeft: 10 })
-      fetchDates()
-      setTimeout(() => setSuccess(""), 3000)
-    } else {
-      const data = await res.json()
-      setError(data.error || "Failed to add date")
+      if (res.ok) {
+        setSuccess("Date added successfully!")
+        setNewDate({ startDate: "", endDate: "", spotsLeft: 10 })
+        fetchDates()
+        setTimeout(() => setSuccess(""), 3000)
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setError(data.error || "Failed to add date")
+      }
+    } catch {
+      setError("Network error while adding date")
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   const deleteDate = async (dateId: string) => {
-    const res = await fetch(`/api/provider/packages/${packageId}/dates/${dateId}`, {
-      method: "DELETE",
-    })
-    if (res.ok) fetchDates()
+    setError("")
+    try {
+      const res = await fetch(`/api/provider/packages/${packageId}/dates/${dateId}`, {
+        method: "DELETE",
+      })
+      if (res.ok) {
+        fetchDates()
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setError(data.error || "Failed to delete date slot")
+      }
+    } catch {
+      setError("Network error while deleting date slot")
+    }
   }
 
   const formatDate = (date: string) =>

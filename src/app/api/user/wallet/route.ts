@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse, connection } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 
-export async function GET(req: NextRequest) {
+export async function GET() {
+  await connection()
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
       }))
     })
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Wallet API error:", error)
     return NextResponse.json({ error: "Failed to retrieve wallet information" }, { status: 500 })
   }

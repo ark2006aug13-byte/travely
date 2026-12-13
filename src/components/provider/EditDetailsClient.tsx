@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm, useFieldArray, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Loader2, Plus, Trash2, ArrowLeft } from "lucide-react"
@@ -36,7 +36,29 @@ const CATEGORIES = [
   "WILDLIFE", "PILGRIMAGE", "FAMILY", "LUXURY", "BUDGET", "GROUP"
 ]
 
-export default function EditDetailsClient({ initialData }: { initialData: any }) {
+interface EditPackageInitialData {
+  id: string
+  title: string
+  description: string
+  country: string
+  destination: string
+  category: string
+  durationDays: number
+  pricePerPerson: number
+  maxTravelers: number
+  inclusions: Array<{ value: string }>
+  exclusions: Array<{ value: string }>
+  images: Array<{ value: string }>
+  itinerary: Array<{
+    day: number
+    title: string
+    description: string
+    meals?: string
+    activities?: string
+  }>
+}
+
+export default function EditDetailsClient({ initialData }: { initialData: EditPackageInitialData }) {
   const router = useRouter()
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
@@ -47,7 +69,7 @@ export default function EditDetailsClient({ initialData }: { initialData: any })
     control,
     formState: { errors, isSubmitting },
   } = useForm<PackageForm>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema) as Resolver<PackageForm>,
     defaultValues: {
       title: initialData.title,
       description: initialData.description,
@@ -229,7 +251,7 @@ export default function EditDetailsClient({ initialData }: { initialData: any })
 
         {/* Inclusions */}
         <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
-          <h2 className="text-[var(--text)] font-semibold font-heading">What's Included</h2>
+          <h2 className="text-[var(--text)] font-semibold font-heading">What&apos;s Included</h2>
           {inclusionsField.fields.map((field, index) => (
             <div key={field.id} className="flex gap-2">
               <input {...register(`inclusions.${index}.value`)} placeholder="e.g. Hotel accommodation"
@@ -250,7 +272,7 @@ export default function EditDetailsClient({ initialData }: { initialData: any })
 
         {/* Exclusions */}
         <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
-          <h2 className="text-[var(--text)] font-semibold font-heading">What's Not Included</h2>
+          <h2 className="text-[var(--text)] font-semibold font-heading">What&apos;s Not Included</h2>
           {exclusionsField.fields.map((field, index) => (
             <div key={field.id} className="flex gap-2">
               <input {...register(`exclusions.${index}.value`)} placeholder="e.g. Flights"

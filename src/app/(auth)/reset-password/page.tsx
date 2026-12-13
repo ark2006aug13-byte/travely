@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -99,7 +100,7 @@ function ResetPasswordForm() {
           Set new password
         </h1>
         <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
-          Please enter your new password below. Make sure it's at least 6 characters long.
+          Please enter your new password below. Make sure it&apos;s at least 6 characters long.
         </p>
       </div>
 
@@ -182,12 +183,10 @@ export default function ResetPasswordPage() {
         </Link>
 
         <div className="premium-panel-strong p-8 sm:p-10 rounded-[2rem]">
-          <Link href="/" className="flex items-center gap-3 group w-fit mb-10">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-110">
-              <img src="/travely-logo.png" alt="Travely Logo" className="h-full w-full object-contain" />
-            </span>
-            <span className="text-2xl font-bold text-[var(--text)] font-heading tracking-tight transition-colors group-hover:text-[var(--accent)]">
-              travely
+          <Link href="/" className="inline-flex items-center gap-2.5 group mb-8">
+            <Image src="/logo-icon.png" alt="travely." width={32} height={32} className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
+            <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
+              travely<span className="text-[var(--accent)]">.</span>
             </span>
           </Link>
 

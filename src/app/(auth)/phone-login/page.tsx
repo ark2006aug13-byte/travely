@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import { ArrowLeft, Loader2, Phone, ShieldCheck } from "lucide-react"
 
 type Step = "phone" | "otp"
@@ -13,7 +14,6 @@ export default function PhoneLoginPage() {
   const [step, setStep] = useState<Step>("phone")
   const [phone, setPhone] = useState("")
   const [name, setName] = useState("")
-  const [isNewUser, setIsNewUser] = useState(false)
   const [otp, setOtp] = useState(["", "", "", "", "", ""])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -97,9 +97,10 @@ export default function PhoneLoginPage() {
         return
       }
 
-      // Sign in using the phone-otp provider with verified userId
+      // Sign in using the phone-otp provider with verified userId and token
       const result = await signIn("phone-otp", {
         userId: data.userId,
+        token: data.token,
         redirect: false,
       })
 
@@ -128,11 +129,13 @@ export default function PhoneLoginPage() {
             Back to login
           </Link>
 
-          <div className="flex items-center gap-1">
-            <span className="text-2xl font-bold text-[var(--text)] font-heading tracking-tight">
-              travely
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] mb-1 self-end" />
+          <div className="flex items-center">
+            <Link href="/" className="inline-flex items-center gap-2.5 group">
+              <Image src="/logo-icon.png" alt="travely." width={32} height={32} className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
+              <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
+                travely<span className="text-[var(--accent)]">.</span>
+              </span>
+            </Link>
           </div>
         </div>
 
@@ -148,7 +151,7 @@ export default function PhoneLoginPage() {
                   Sign in with phone
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm">
-                  We'll send you a one-time verification code
+                  We&apos;ll send you a one-time verification code
                 </p>
               </div>
 

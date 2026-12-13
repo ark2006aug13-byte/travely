@@ -4,31 +4,46 @@ import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { generateReferralCode } from "@/lib/referral"
+import { readJson } from "@/lib/http"
+import { checkIpRateLimit } from "@/lib/providerAuth"
 
 const registerSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6),
-  referralCode: z.string().optional(),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(50),
+  email: z.string().trim().email("Invalid email address").max(254),
+  password: z.string().min(6, "Password must be at least 6 characters").max(128),
+  referralCode: z.string().trim().max(32).optional(),
 })
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
-    const parsed = registerSchema.safeParse(body)
+    const rate = await checkIpRateLimit(req, "register")
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 }
+      )
+    }
+
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
+    const parsed = registerSchema.safeParse(parsedBody.data)
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid input" },
+        { error: parsed.error.issues[0]?.message || "Invalid input" },
         { status: 400 }
       )
     }
 
-    const { name, email, password, referralCode } = parsed.data
+    const name = parsed.data.name
+    const email = parsed.data.email.toLowerCase()
+    const password = parsed.data.password
+    const referralCode = parsed.data.referralCode?.trim() || undefined
 
     // Check if user already exists
     const existing = await prisma.user.findUnique({
       where: { email },
+      select: { id: true },
     })
 
     if (existing) {
@@ -38,65 +53,74 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 12)
-
     // Look up referrer if referral code was provided
     let referrerId: string | null = null
     if (referralCode) {
       const referrer = await prisma.user.findUnique({
-        where: { referralCode },
-        select: { id: true }
+        where: { referralCode: referralCode.toUpperCase() },
+        select: { id: true, deletedAt: true },
       })
-      if (referrer) {
-        referrerId = referrer.id
+      if (!referrer || referrer.deletedAt) {
+        return NextResponse.json(
+          { error: "The referral code you entered is not valid" },
+          { status: 400 }
+        )
       }
+      referrerId = referrer.id
     }
 
-    // Generate unique referral code for the new user
+    const hashedPassword = await bcrypt.hash(password, 12)
     const newUserReferralCode = await generateReferralCode(name)
 
-    // Create user
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        referralCode: newUserReferralCode,
-        referredById: referrerId,
-        wallet: {
-          create: {
-            balance: referrerId ? 250.00 : 0.00,
-            currency: "INR",
-            transactions: referrerId ? {
-              create: {
-                type: "CREDIT",
-                amount: 250.00,
-                source: "REFERRAL_SIGNUP"
-              }
-            } : undefined
-          }
-        },
-        ...(referrerId ? {
-          referralAsReferred: {
+    // Public registration ALWAYS creates role: "USER" — never PROVIDER or ADMIN
+    const user = await prisma.$transaction(async (tx) => {
+      return tx.user.create({
+        data: {
+          name,
+          email,
+          password: hashedPassword,
+          role: "USER",
+          referralCode: newUserReferralCode,
+          referredById: referrerId,
+          wallet: {
             create: {
-              referrerId,
-              status: "PENDING",
-              rewardAmount: 500.00
-            }
-          }
-        } : {})
-      },
+              balance: 0.0,
+              currency: "INR",
+            },
+          },
+          ...(referrerId
+            ? {
+                referralAsReferred: {
+                  create: {
+                    referrerId,
+                    status: "PENDING",
+                    rewardAmount: 500.0,
+                  },
+                },
+              }
+            : {}),
+        },
+        select: {
+          id: true,
+          role: true,
+        },
+      })
     })
 
     return NextResponse.json(
-      { message: "Account created successfully", userId: user.id },
+      { message: "Account created successfully", userId: user.id, role: user.role },
       { status: 201 }
     )
-  } catch (error) {
+  } catch (error: unknown) {
+    if ((error as { code?: string })?.code === "P2002") {
+      return NextResponse.json(
+        { error: "An account with this email already exists" },
+        { status: 409 }
+      )
+    }
     console.error("Register error:", error)
     return NextResponse.json(
-      { error: "Something went wrong" },
+      { error: "Something went wrong. Please try again." },
       { status: 500 }
     )
   }

@@ -1,32 +1,38 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import Link from "next/link"
-import { ArrowLeft, Calendar, Users, Clock, MapPin, Star, Loader2, Check, Tag } from "lucide-react"
+import Script from "next/script"
+import { Loader2 } from "lucide-react"
 
-type AvailableDate = {
-  id: string
-  startDate: string
-  endDate: string
-  spotsLeft: number
+import CheckoutHeaderProgress from "@/components/checkout/CheckoutHeaderProgress"
+import PackageSummaryCard from "@/components/checkout/PackageSummaryCard"
+import DateAndTravelersSection from "@/components/checkout/DateAndTravelersSection"
+import PaymentPlanSection from "@/components/checkout/PaymentPlanSection"
+import TravelerManifestSection from "@/components/checkout/TravelerManifestSection"
+import OffersPromotionsSection from "@/components/checkout/OffersPromotionsSection"
+import PriceSummarySidebar from "@/components/checkout/PriceSummarySidebar"
+import {
+  AvailableCouponItem,
+  AvailableDate,
+  BankOfferItem,
+  CheckoutBreakdown,
+  CheckoutPackage,
+  CheckoutPlanType,
+  INITIAL_BREAKDOWN,
+  TravelerManifestEntry,
+} from "@/components/checkout/types"
+
+type RazorpayResponse = {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
 }
 
-type Package = {
-  id: string
-  title: string
-  slug: string
-  destination: string
-  country: string
-  durationDays: number
-  pricePerPerson: number
-  maxTravelers: number
-  images: string[]
-  avgRating: number
-  inclusions: string[]
-  availableDates: AvailableDate[]
-  provider: { businessName: string }
+type WindowWithRazorpay = Window & {
+  Razorpay?: new (options: Record<string, unknown>) => { open: () => void }
 }
 
 export default function BookingPageContent() {
@@ -37,43 +43,159 @@ export default function BookingPageContent() {
   const slug = params.slug as string
 
   const dateIdParam = searchParams ? searchParams.get("dateId") : null
+  const dateParam = searchParams ? searchParams.get("date") : null
   const travelersParam = searchParams ? searchParams.get("travelers") : null
+  const planParam = searchParams ? searchParams.get("plan") : null
 
-  const [pkg, setPkg] = useState<Package | null>(null)
+  const [pkg, setPkg] = useState<CheckoutPackage | null>(null)
   const [loading, setLoading] = useState(true)
+  const [packageError, setPackageError] = useState("")
   const [selectedDate, setSelectedDate] = useState<AvailableDate | null>(null)
+  const [isCustomDate, setIsCustomDate] = useState(dateIdParam === "flexible")
+  const [customDate, setCustomDate] = useState(dateParam || "")
   const [travelers, setTravelers] = useState(1)
+  const [planType, setPlanType] = useState<CheckoutPlanType>(
+    planParam === "lock999" ? "lock999" : "full"
+  )
   const [notes, setNotes] = useState("")
   const [isBooking, setIsBooking] = useState(false)
   const [error, setError] = useState("")
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<number, { fullName?: string; age?: string }>
+  >({})
+
+  // Traveler manifest state
+  const [travelersManifest, setTravelersManifest] = useState<TravelerManifestEntry[]>([
+    { fullName: "", age: "", gender: "", idType: "", idNumber: "" },
+  ])
 
   // Promo, bank offer, wallet states
   const [couponInput, setCouponInput] = useState("")
   const [appliedCoupon, setAppliedCoupon] = useState("")
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
   const [promoError, setPromoError] = useState("")
   const [promoSuccess, setPromoSuccess] = useState("")
-  const [bankOffers, setBankOffers] = useState<any[]>([])
+  const [bankOffers, setBankOffers] = useState<BankOfferItem[]>([])
   const [selectedBankOfferId, setSelectedBankOfferId] = useState("")
   const [applyWallet, setApplyWallet] = useState(false)
   const [walletBalance, setWalletBalance] = useState(0)
-  const [availableCoupons, setAvailableCoupons] = useState<any[]>([])
+  const [availableCoupons, setAvailableCoupons] = useState<AvailableCouponItem[]>([])
+  const [breakdown, setBreakdown] = useState<CheckoutBreakdown>(INITIAL_BREAKDOWN)
+  const [isUpdatingPricing, setIsUpdatingPricing] = useState(false)
+
+  const syncTravelersCount = (nextCount: number) => {
+    setTravelers(nextCount)
+    setFieldErrors((prev) => {
+      const next: Record<number, { fullName?: string; age?: string }> = {}
+      for (let i = 0; i < nextCount; i++) {
+        if (prev[i]) next[i] = prev[i]
+      }
+      return next
+    })
+    setTravelersManifest((prev) => {
+      if (prev.length === nextCount) return prev
+      if (prev.length < nextCount) {
+        const additions = Array.from({ length: nextCount - prev.length }, () => ({
+          fullName: "",
+          age: "",
+          gender: "",
+          idType: "",
+          idNumber: "",
+        }))
+        return [...prev, ...additions]
+      }
+      return prev.slice(0, nextCount)
+    })
+  }
+
+  // Pre-fill Lead Traveler name from session when available
+  const sessionUserName = session?.user?.name ?? ""
+  const [prevSessionUserName, setPrevSessionUserName] = useState("")
+  if (sessionUserName && sessionUserName !== prevSessionUserName) {
+    setPrevSessionUserName(sessionUserName)
+    if (travelersManifest.length > 0 && !travelersManifest[0].fullName.trim()) {
+      const copy = [...travelersManifest]
+      copy[0] = { ...copy[0], fullName: sessionUserName }
+      setTravelersManifest(copy)
+    }
+  }
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      const dateQuery = dateIdParam ? `&dateId=${dateIdParam}` : ""
-      const travelersQuery = travelersParam ? `&travelers=${travelersParam}` : ""
-      router.push(`/login?callbackUrl=/packages/${slug}/book?${dateQuery}${travelersQuery}`)
+      const queryParts = []
+      if (dateIdParam) queryParts.push(`dateId=${encodeURIComponent(dateIdParam)}`)
+      if (dateParam) queryParts.push(`date=${encodeURIComponent(dateParam)}`)
+      if (travelersParam) queryParts.push(`travelers=${encodeURIComponent(travelersParam)}`)
+      if (planParam) queryParts.push(`plan=${encodeURIComponent(planParam)}`)
+      const queryString = queryParts.length > 0 ? `?${queryParts.join("&")}` : ""
+      const targetUrl = `/packages/${slug}/book${queryString}`
+      router.push(`/login?callbackUrl=${encodeURIComponent(targetUrl)}`)
     }
-  }, [status, router, slug, dateIdParam, travelersParam])
+  }, [status, router, slug, dateIdParam, dateParam, travelersParam, planParam])
 
   useEffect(() => {
     async function fetchPackage() {
-      const res = await fetch(`/api/packages/${slug}`)
-      const data = await res.json()
-      setPkg(data)
-      setLoading(false)
+      try {
+        const res = await fetch(`/api/packages/${slug}`)
+        if (!res.ok) {
+          setPackageError("Package not found or unavailable.")
+          return
+        }
+        const data: CheckoutPackage = await res.json()
+        setPkg(data)
+
+        const defaultFlexibleDate = () =>
+          new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+        if (dateIdParam === "flexible" || data.availableDates.length === 0) {
+          setIsCustomDate(true)
+          if (data.availableDates.length > 0) {
+            setSelectedDate(data.availableDates[0])
+            if (!dateParam && !customDate) {
+              setCustomDate(data.availableDates[0].startDate.slice(0, 10))
+            }
+          } else if (!dateParam && !customDate) {
+            setCustomDate(defaultFlexibleDate())
+          }
+        } else if (dateIdParam) {
+          const match = data.availableDates.find((d) => d.id === dateIdParam)
+          if (match) {
+            setSelectedDate(match)
+            if (dateParam && dateParam.slice(0, 10) !== match.startDate.slice(0, 10)) {
+              setIsCustomDate(true)
+              setCustomDate(dateParam.slice(0, 10))
+            } else {
+              setIsCustomDate(false)
+            }
+          } else {
+            setSelectedDate(data.availableDates[0])
+          }
+        } else {
+          setSelectedDate(data.availableDates[0])
+        }
+
+        if (dateParam) {
+          setCustomDate(dateParam.slice(0, 10))
+        }
+
+        if (travelersParam) {
+          const val = parseInt(travelersParam, 10)
+          if (!isNaN(val) && val > 0) {
+            syncTravelersCount(Math.min(data.maxTravelers || 12, val))
+          }
+        }
+
+        if (planParam === "lock999" || planParam === "full") {
+          setPlanType(planParam)
+        }
+      } catch {
+        setPackageError("Failed to load package. Please check your connection and retry.")
+      } finally {
+        setLoading(false)
+      }
     }
     fetchPackage()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
   // Fetch Wallet Balance
@@ -111,27 +233,18 @@ export default function BookingPageContent() {
     getAvailableCoupons()
   }, [pkg])
 
-  // Pre-fill selectedDate and travelers count from query parameters
-  useEffect(() => {
-    if (pkg) {
-      if (dateIdParam) {
-        const match = pkg.availableDates.find((d) => d.id === dateIdParam)
-        if (match) setSelectedDate(match)
-      } else if (pkg.availableDates.length > 0 && !selectedDate) {
-        setSelectedDate(pkg.availableDates[0])
-      }
-
-      if (travelersParam) {
-        const val = parseInt(travelersParam, 10)
-        if (!isNaN(val) && val > 0) setTravelers(val)
-      }
-    }
-  }, [pkg, dateIdParam, travelersParam])
-
   // Run dynamic calculation on checkout modifiers
+  const pricingRequestId = useRef(0)
   useEffect(() => {
     async function calculatePricing() {
       if (!pkg) return
+      const requestId = ++pricingRequestId.current
+      setIsUpdatingPricing(true)
+      const departureStartDate =
+        isCustomDate && customDate
+          ? customDate
+          : selectedDate?.startDate || undefined
+
       try {
         const res = await fetch("/api/coupons/validate", {
           method: "POST",
@@ -140,65 +253,95 @@ export default function BookingPageContent() {
             code: appliedCoupon || undefined,
             packageId: pkg.id,
             travelers,
-            pricePerPerson: pkg.pricePerPerson,
             bankOfferId: selectedBankOfferId || undefined,
-            applyWallet
-          })
+            applyWallet,
+            planType,
+            includeTaxes: true,
+            departureStartDate,
+          }),
         })
+        if (requestId !== pricingRequestId.current) return
         const data = await res.json()
-        if (res.ok) {
-          setBreakdown(data.breakdown)
+        if (res.ok && data.breakdown) {
+          setBreakdown({
+            ...INITIAL_BREAKDOWN,
+            ...data.breakdown,
+          })
           if (data.bankOffers) {
             setBankOffers(data.bankOffers)
           }
-        } else {
-          // If the coupon becomes invalid during parameters adjustment
-          if (appliedCoupon) {
-            setPromoError(data.error || "Coupon became invalid")
-            setAppliedCoupon("")
-            setPromoSuccess("")
-          }
+        } else if (appliedCoupon) {
+          setPromoError(data.error || "Coupon is no longer valid for this selection")
+          setAppliedCoupon("")
+          setPromoSuccess("")
         }
       } catch (err) {
         console.error("Pricing breakdown calculation error:", err)
+      } finally {
+        if (requestId === pricingRequestId.current) {
+          setIsUpdatingPricing(false)
+        }
       }
     }
     calculatePricing()
-  }, [pkg, travelers, appliedCoupon, selectedBankOfferId, applyWallet])
+  }, [
+    pkg,
+    travelers,
+    appliedCoupon,
+    selectedBankOfferId,
+    applyWallet,
+    planType,
+    isCustomDate,
+    customDate,
+    selectedDate?.startDate,
+  ])
 
-  const handleApplyCoupon = async () => {
+  const validateAndApplyCouponCode = async (rawCode: string) => {
     if (!pkg) return
+    const code = rawCode.trim().toUpperCase()
     setPromoError("")
     setPromoSuccess("")
-    
-    if (!couponInput) {
+
+    if (!code) {
       setAppliedCoupon("")
       return
     }
 
+    setIsApplyingCoupon(true)
     try {
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          code: couponInput,
+          code,
           packageId: pkg.id,
           travelers,
-          pricePerPerson: pkg.pricePerPerson
-        })
+          bankOfferId: selectedBankOfferId || undefined,
+          applyWallet,
+          planType,
+          includeTaxes: true,
+          departureStartDate:
+            isCustomDate && customDate ? customDate : selectedDate?.startDate,
+        }),
       })
 
       const data = await res.json()
       if (!res.ok) {
         setPromoError(data.error || "Invalid coupon code")
       } else {
-        setAppliedCoupon(couponInput.toUpperCase())
-        setPromoSuccess(`Coupon "${couponInput.toUpperCase()}" applied successfully!`)
+        setCouponInput(code)
+        setAppliedCoupon(code)
+        setPromoSuccess(`Coupon "${code}" applied successfully!`)
       }
-    } catch (err) {
+    } catch {
       setPromoError("Failed to validate coupon code.")
+    } finally {
+      setIsApplyingCoupon(false)
     }
   }
+
+  const handleApplyCoupon = () => validateAndApplyCouponCode(couponInput)
+  const handleSelectCoupon = (code: string) => validateAndApplyCouponCode(code)
 
   const handleRemoveCoupon = () => {
     setAppliedCoupon("")
@@ -207,36 +350,78 @@ export default function BookingPageContent() {
     setPromoError("")
   }
 
-  const handleSelectCoupon = (code: string) => {
-    setCouponInput(code)
-    setAppliedCoupon(code)
-    setPromoSuccess(`Coupon "${code}" applied successfully!`)
-    setPromoError("")
+  const updateTravelerField = (
+    index: number,
+    field: keyof TravelerManifestEntry,
+    value: string
+  ) => {
+    setTravelersManifest((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+    )
+    if (field === "fullName" || field === "age") {
+      setFieldErrors((prev) => {
+        if (!prev[index]?.[field]) return prev
+        return {
+          ...prev,
+          [index]: { ...prev[index], [field]: undefined },
+        }
+      })
+    }
   }
 
-  const [breakdown, setBreakdown] = useState({
-    basePrice: 0,
-    promoDiscount: 0,
-    bankOfferDiscount: 0,
-    walletOffset: 0,
-    platformFee: 0,
-    grandTotal: 0
-  })
+  const validateCheckoutForm = (): boolean => {
+    if (!selectedDate && !(isCustomDate && customDate)) {
+      setError("Please select a travel date")
+      return false
+    }
+    if (isCustomDate && !customDate) {
+      setError("Please choose your preferred flexible departure date")
+      return false
+    }
 
-  const formatPrice = (price: number) =>
-    `₹${price.toLocaleString("en-IN")}`
+    const nextFieldErrors: Record<number, { fullName?: string; age?: string }> = {}
+    let firstInvalidFieldId: string | null = null
 
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString("en-IN", {
-      day: "numeric", month: "short", year: "numeric",
+    travelersManifest.slice(0, travelers).forEach((t, index) => {
+      const errs: { fullName?: string; age?: string } = {}
+      if (!t.fullName.trim() || t.fullName.trim().length < 2) {
+        errs.fullName = "Please enter traveler's full name (min 2 characters)"
+        if (!firstInvalidFieldId) firstInvalidFieldId = `traveler-${index}-name`
+      }
+      if (t.age.trim()) {
+        const parsedAge = Number(t.age)
+        if (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120) {
+          errs.age = "Enter a valid age (1–120)"
+          if (!firstInvalidFieldId) firstInvalidFieldId = `traveler-${index}-age`
+        }
+      }
+      if (Object.keys(errs).length > 0) {
+        nextFieldErrors[index] = errs
+      }
     })
 
-  const handleBooking = async () => {
-    if (!selectedDate) {
-      setError("Please select a travel date")
-      return
+    setFieldErrors(nextFieldErrors)
+
+    if (firstInvalidFieldId) {
+      setError("Please fill in the highlighted traveler details.")
+      const targetId = firstInvalidFieldId
+      requestAnimationFrame(() => {
+        const el = document.getElementById(targetId)
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY - 120
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" })
+          el.focus({ preventScroll: true })
+        }
+      })
+      return false
     }
-    if (!pkg) return
+
+    return true
+  }
+
+  const handleBooking = async () => {
+    if (isBooking || !pkg) return
+    if (!validateCheckoutForm()) return
 
     setError("")
     setIsBooking(true)
@@ -248,13 +433,22 @@ export default function BookingPageContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           packageId: pkg.id,
-          availableDateId: selectedDate.id,
+          availableDateId: selectedDate ? selectedDate.id : "flexible",
+          customDate: isCustomDate && customDate ? customDate : null,
           travelers,
+          planType,
           notes,
           totalAmount: breakdown.grandTotal,
           couponCode: appliedCoupon || undefined,
           bankOfferId: selectedBankOfferId || undefined,
-          applyWallet
+          applyWallet,
+          travelersManifest: travelersManifest.slice(0, travelers).map((t) => ({
+            fullName: t.fullName.trim(),
+            age: t.age ? parseInt(t.age, 10) : null,
+            gender: t.gender || null,
+            idType: t.idType || null,
+            idNumber: t.idNumber.trim() || null,
+          })),
         }),
       })
 
@@ -266,13 +460,18 @@ export default function BookingPageContent() {
         return
       }
 
+      const chargeAmount =
+        typeof bookingData.payableNow === "number"
+          ? bookingData.payableNow
+          : breakdown.payableNow
+
       // Step 2: Create Razorpay order
       const orderRes = await fetch("/api/payments/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bookingId: bookingData.bookingId,
-          amount: breakdown.grandTotal,
+          amount: chargeAmount,
         }),
       })
 
@@ -284,24 +483,45 @@ export default function BookingPageContent() {
         return
       }
 
+      // If zeroAmount, verify and confirm directly without Razorpay
+      if (orderData.zeroAmount) {
+        const verifyRes = await fetch("/api/payments/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bookingId: bookingData.bookingId,
+            isZeroAmount: true,
+          }),
+        })
+
+        if (verifyRes.ok) {
+          router.push(`/bookings/${bookingData.bookingId}/confirmation`)
+        } else {
+          const errData = await verifyRes.json()
+          setError(errData.error || "Checkout confirmation failed. Contact support.")
+          setIsBooking(false)
+        }
+        return
+      }
+
       const checkoutAccent =
-        getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0575e6"
+        getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0053e6"
 
       // Step 3: Open Razorpay checkout
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
         name: "Travely",
-        description: pkg.title,
+        description:
+          planType === "lock999" ? `${pkg.title} (Flexi Lock Deposit)` : pkg.title,
         order_id: orderData.orderId,
         prefill: {
           name: session?.user?.name,
           email: session?.user?.email,
         },
         theme: { color: checkoutAccent },
-        handler: async (response: any) => {
-          // Step 4: Verify payment
+        handler: async (response: RazorpayResponse) => {
           const verifyRes = await fetch("/api/payments/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -310,6 +530,7 @@ export default function BookingPageContent() {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
+              isZeroAmount: false,
             }),
           })
 
@@ -325,14 +546,32 @@ export default function BookingPageContent() {
         },
       }
 
-      // Load Razorpay script and open
-      const rzp = new (window as any).Razorpay(options)
+      const RazorpayCtor = (window as WindowWithRazorpay).Razorpay
+      if (!RazorpayCtor) {
+        setError("Payment gateway is still loading. Please try again.")
+        setIsBooking(false)
+        return
+      }
+      const rzp = new RazorpayCtor(options)
       rzp.open()
-
     } catch {
       setError("Something went wrong. Please try again.")
       setIsBooking(false)
     }
+  }
+
+  if (packageError) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] pt-24 flex flex-col items-center justify-center gap-4 text-center px-6 font-sans">
+        <p className="text-[var(--text)] font-semibold">{packageError}</p>
+        <Link
+          href="/packages"
+          className="px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-sm"
+        >
+          Browse packages
+        </Link>
+      </div>
+    )
   }
 
   if (loading || status === "loading") {
@@ -345,322 +584,114 @@ export default function BookingPageContent() {
 
   if (!pkg) return null
 
+  const basePrice = Number(pkg.pricePerPerson) * travelers
+  const isInternational = Boolean(
+    pkg.country && pkg.country.trim().toLowerCase() !== "india"
+  )
+  const canSubmit = Boolean(selectedDate || (isCustomDate && customDate))
+
   return (
     <>
-      {/* Razorpay Script */}
-      <script src="https://checkout.razorpay.com/v1/checkout.js" async />
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" />
 
-      <div className="min-h-screen bg-[var(--bg)] pt-24">
-        <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pt-2 sm:pt-4 pb-28 lg:pb-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+          {/* Header, 3-Step Indicator & Page Intro */}
+          <CheckoutHeaderProgress packageSlug={slug} currentStep={2} />
 
-          {/* Back */}
-          <Link href={`/packages/${slug}`}
-            className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm mb-8 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Back to package
-          </Link>
+          {/* Main 2-Column Responsive Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            {/* Left Main Column (Booking Details, Plans, Travelers, Offers) */}
+            <div className="lg:col-span-7 space-y-5">
+              <PackageSummaryCard pkg={pkg} />
 
-          <h1 className="text-3xl font-bold text-[var(--text)] font-heading mb-8">
-            Complete your booking
-          </h1>
+              <DateAndTravelersSection
+                availableDates={pkg.availableDates}
+                selectedDate={selectedDate}
+                isCustomDate={isCustomDate}
+                customDate={customDate}
+                travelers={travelers}
+                maxTravelers={pkg.maxTravelers}
+                onSelectDate={(date) => {
+                  setSelectedDate(date)
+                  setIsCustomDate(false)
+                  if (travelers > date.spotsLeft) {
+                    syncTravelersCount(Math.max(1, date.spotsLeft))
+                  }
+                }}
+                onSelectCustomDateMode={() => {
+                  setIsCustomDate(true)
+                  if (!selectedDate && pkg.availableDates.length > 0) {
+                    setSelectedDate(pkg.availableDates[0])
+                  }
+                  if (!customDate) {
+                    setCustomDate(
+                      pkg.availableDates[0]?.startDate.slice(0, 10) ||
+                        new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+                          .toISOString()
+                          .slice(0, 10)
+                    )
+                  }
+                }}
+                onChangeCustomDate={setCustomDate}
+                onChangeTravelers={syncTravelersCount}
+              />
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+              <PaymentPlanSection
+                planType={planType}
+                breakdown={breakdown}
+                basePrice={basePrice}
+                isInternational={isInternational}
+                hasAppliedCoupon={Boolean(appliedCoupon)}
+                onSelectPlan={setPlanType}
+              />
 
-            {/* ── Left: Booking Form ── */}
-            <div className="lg:col-span-3 space-y-6">
+              <TravelerManifestSection
+                travelers={travelers}
+                travelersManifest={travelersManifest}
+                fieldErrors={fieldErrors}
+                notes={notes}
+                onUpdateField={updateTravelerField}
+                onChangeNotes={setNotes}
+              />
 
-              {/* Package Summary */}
-              <div className="flex gap-4 p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-                <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-[var(--surface-2)]">
-                  {pkg.images[0] && (
-                    <img src={pkg.images[0]} alt={pkg.title} className="w-full h-full object-cover" />
-                  )}
-                </div>
-                <div>
-                  <h2 className="text-[var(--text)] font-semibold font-heading mb-1">{pkg.title}</h2>
-                  <div className="flex items-center gap-3 text-[var(--text-secondary)] text-xs">
-                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{pkg.destination}</span>
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{pkg.durationDays} days</span>
-                    <span className="flex items-center gap-1"><Star className="w-3 h-3 text-[var(--warning)] fill-[var(--warning)]" />{pkg.avgRating}</span>
-                  </div>
-                  <p className="text-[var(--text-muted)] text-xs mt-1">{pkg.provider.businessName}</p>
-                </div>
-              </div>
-
-              {/* Select Date */}
-              <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-                <h3 className="text-[var(--text)] font-semibold mb-4 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[var(--accent)]" />
-                  Select Travel Date
-                </h3>
-                {pkg.availableDates.length === 0 ? (
-                  <p className="text-[var(--text-secondary)] text-sm">No dates available currently.</p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {pkg.availableDates.map((date) => (
-                      <button
-                        key={date.id}
-                        onClick={() => setSelectedDate(date)}
-                        className={`p-4 rounded-xl border text-left transition-all ${
-                          selectedDate?.id === date.id
-                            ? "border-[color:var(--accent)] bg-[var(--accent-soft)]"
-                            : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <p className="text-[var(--text)] text-sm font-medium">{formatDate(date.startDate)}</p>
-                          {selectedDate?.id === date.id && (
-                            <Check className="w-4 h-4 text-[var(--accent)]" />
-                          )}
-                        </div>
-                        <p className="text-[var(--text-muted)] text-xs">to {formatDate(date.endDate)}</p>
-                        <p className={`text-xs mt-2 font-medium ${
-                          date.spotsLeft <= 3 ? "text-[var(--danger)]" : "text-[var(--accent)]"
-                        }`}>
-                          {date.spotsLeft} spots left
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Travelers */}
-              <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-                <h3 className="text-[var(--text)] font-semibold mb-4 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[var(--accent)]" />
-                  Number of Travelers
-                </h3>
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => setTravelers(Math.max(1, travelers - 1))}
-                    className="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors flex items-center justify-center text-xl"
-                  >
-                    −
-                  </button>
-                  <span className="text-[var(--text)] text-2xl font-bold w-8 text-center">{travelers}</span>
-                  <button
-                    onClick={() => setTravelers(Math.min(
-                      selectedDate ? selectedDate.spotsLeft : pkg.maxTravelers,
-                      travelers + 1
-                    ))}
-                    className="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors flex items-center justify-center text-xl"
-                  >
-                    +
-                  </button>
-                  <span className="text-[var(--text-secondary)] text-sm">
-                    (max {selectedDate ? selectedDate.spotsLeft : pkg.maxTravelers})
-                  </span>
-                </div>
-              </div>
-
-              {/* Special Requests */}
-              <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-                <h3 className="text-[var(--text)] font-semibold mb-4">Special Requests (optional)</h3>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Any dietary requirements, special occasions, or other requests..."
-                  rows={3}
-                  className="w-full px-4 py-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[color:var(--accent-border-strong)] transition-all text-sm resize-none"
-                />
-              </div>
-
-              {error && (
-                <div className="px-4 py-3 rounded-xl bg-[var(--danger-soft)] border border-[color:var(--danger-border)] text-[var(--danger)] text-sm">
-                  {error}
-                </div>
-              )}
+              <OffersPromotionsSection
+                couponInput={couponInput}
+                appliedCoupon={appliedCoupon}
+                isApplyingCoupon={isApplyingCoupon}
+                promoError={promoError}
+                promoSuccess={promoSuccess}
+                availableCoupons={availableCoupons}
+                bankOffers={bankOffers}
+                selectedBankOfferId={selectedBankOfferId}
+                walletBalance={walletBalance}
+                applyWallet={applyWallet}
+                onChangeCouponInput={setCouponInput}
+                onApplyCoupon={handleApplyCoupon}
+                onRemoveCoupon={handleRemoveCoupon}
+                onSelectCoupon={handleSelectCoupon}
+                onSelectBankOffer={setSelectedBankOfferId}
+                onToggleWallet={setApplyWallet}
+              />
             </div>
 
-            {/* ── Right: Price Summary & Discount Box ── */}
-            <div className="lg:col-span-2 space-y-6">
-              
-              {/* Discount Entry */}
-              <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] space-y-4">
-                <h3 className="text-[var(--text)] font-semibold font-heading flex items-center gap-1.5 text-sm">
-                  <Tag className="w-4 h-4 text-[var(--accent)]" /> Offers & Promotions
-                </h3>
-
-                {/* Promo Code Input */}
-                <div className="space-y-2">
-                  <label className="text-[11px] text-[var(--text-secondary)] font-semibold uppercase">Coupon Code</label>
-                  {!appliedCoupon ? (
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        placeholder="E.g. TRAVELY500"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleApplyCoupon}
-                        className="px-4 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
-                      >
-                        Apply
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-xs">
-                      <span className="font-mono font-bold text-green-600">{appliedCoupon}</span>
-                      <button
-                        type="button"
-                        onClick={handleRemoveCoupon}
-                        className="text-red-500 hover:text-red-600 font-semibold cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
-
-                  {promoError && <p className="text-[10px] text-[var(--danger)] font-medium">{promoError}</p>}
-                  {promoSuccess && <p className="text-[10px] text-green-600 font-medium">{promoSuccess}</p>}
-                </div>
-
-                {/* List of Available Vouchers inside checkout page */}
-                {availableCoupons.length > 0 && !appliedCoupon && (
-                  <div className="space-y-2 pt-2 border-t border-[var(--border)]">
-                    <label className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">Applicable Coupons</label>
-                    <div className="grid grid-cols-1 gap-2">
-                      {availableCoupons.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => handleSelectCoupon(c.code)}
-                          className="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)] hover:bg-[var(--surface-3)] transition-all text-left flex items-center justify-between gap-2 cursor-pointer"
-                        >
-                          <div>
-                            <span className="px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] text-[9px] font-mono font-bold">
-                              {c.code}
-                            </span>
-                            <p className="text-[10px] font-bold text-[var(--text)] mt-1">{c.title}</p>
-                          </div>
-                          <span className="text-[9px] font-bold text-green-600">
-                            Apply
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Bank Offers Dropdown */}
-                {bankOffers.length > 0 && (
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] text-[var(--text-secondary)] font-semibold uppercase">Bank Offers</label>
-                    <select
-                      value={selectedBankOfferId}
-                      onChange={(e) => setSelectedBankOfferId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
-                    >
-                      <option value="">Select a Bank Offer</option>
-                      {bankOffers.map((offer) => (
-                        <option key={offer.id} value={offer.id}>
-                          {offer.bankName} - {offer.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* Wallet Applied */}
-                {walletBalance > 0 && (
-                  <div className="pt-2 border-t border-[var(--border)]">
-                    <label className="flex items-center gap-2.5 text-xs text-[var(--text)] font-semibold cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={applyWallet}
-                        onChange={(e) => setApplyWallet(e.target.checked)}
-                        className="w-4 h-4 rounded border-[var(--border)] accent-[var(--accent)]"
-                      />
-                      Use Wallet Balance (₹{walletBalance.toLocaleString("en-IN")})
-                    </label>
-                  </div>
-                )}
-              </div>
-
-              {/* Price Summary */}
-              <div className="sticky top-28 p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] space-y-5">
-                <h3 className="text-[var(--text)] font-semibold font-heading">Price Summary</h3>
-
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-[var(--text-secondary)]">
-                      {formatPrice(pkg.pricePerPerson)} × {travelers} traveler{travelers > 1 ? "s" : ""}
-                    </span>
-                    <span className="text-[var(--text)]">{formatPrice(breakdown.basePrice)}</span>
-                  </div>
-
-                  {breakdown.promoDiscount > 0 && (
-                    <div className="flex justify-between text-sm text-green-600">
-                      <span>Promo Discount</span>
-                      <span>-{formatPrice(breakdown.promoDiscount)}</span>
-                    </div>
-                  )}
-
-                  {breakdown.bankOfferDiscount > 0 && (
-                    <div className="flex justify-between text-sm text-green-600">
-                      <span>Bank Offer Discount</span>
-                      <span>-{formatPrice(breakdown.bankOfferDiscount)}</span>
-                    </div>
-                  )}
-
-                  {breakdown.walletOffset > 0 && (
-                    <div className="flex justify-between text-sm text-green-600">
-                      <span>Wallet Offset</span>
-                      <span>-{formatPrice(breakdown.walletOffset)}</span>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between text-sm">
-                    <span className="text-[var(--text-secondary)]">Platform fee (2%)</span>
-                    <span className="text-[var(--text)]">{formatPrice(breakdown.platformFee)}</span>
-                  </div>
-
-                  <div className="pt-3 border-t border-[var(--border)] flex justify-between">
-                    <span className="text-[var(--text)] font-semibold">Total</span>
-                    <span className="text-[var(--text)] font-bold text-xl">{formatPrice(breakdown.grandTotal)}</span>
-                  </div>
-                </div>
-
-                {/* Selected date summary */}
-                {selectedDate && (
-                  <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[color:var(--accent-border)]">
-                    <p className="text-[var(--accent)] text-xs font-medium mb-1">Selected dates</p>
-                    <p className="text-[var(--text)] text-sm">{formatDate(selectedDate.startDate)} → {formatDate(selectedDate.endDate)}</p>
-                  </div>
-                )}
-
-                {/* What's included */}
-                <div className="space-y-2">
-                  <p className="text-[var(--text-secondary)] text-xs font-medium uppercase tracking-wider">Includes</p>
-                  {pkg.inclusions.slice(0, 4).map((item) => (
-                    <div key={item} className="flex items-center gap-2 text-[var(--text-secondary)] text-xs">
-                      <Check className="w-3 h-3 text-[var(--accent)] flex-shrink-0" />
-                      {item}
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  onClick={handleBooking}
-                  disabled={isBooking || !selectedDate}
-                  className="w-full py-4 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {isBooking ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" />Processing...</>
-                  ) : (
-                    `Pay ${formatPrice(breakdown.grandTotal)}`
-                  )}
-                </button>
-
-                <p className="text-[var(--text-muted)] text-xs text-center">
-                  Secured by Razorpay. Test mode active.
-                </p>
-              </div>
-
+            {/* Right Sticky Column (Price Summary, Inclusions & Primary CTA) */}
+            <div className="lg:col-span-5 lg:sticky lg:top-20 self-start">
+              <PriceSummarySidebar
+                pricePerPerson={Number(pkg.pricePerPerson)}
+                travelers={travelers}
+                planType={planType}
+                breakdown={breakdown}
+                isUpdatingPricing={isUpdatingPricing || breakdown.planType !== planType}
+                selectedDate={selectedDate}
+                isCustomDate={isCustomDate}
+                customDate={customDate}
+                inclusions={pkg.inclusions || []}
+                isBooking={isBooking}
+                canSubmit={canSubmit}
+                error={error}
+                onSubmitBooking={handleBooking}
+              />
             </div>
           </div>
         </div>

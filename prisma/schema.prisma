@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -19,32 +19,54 @@ model User {
   phone         String?   @unique
   emailVerified DateTime?
   image         String?
+  bio           String?   @db.Text
   password      String?
   role          Role      @default(USER)
+  deletedAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts  Account[]
-  sessions  Session[]
-  bookings  Booking[]
-  reviews   Review[]
-  provider  Provider?
+  accounts      Account[]
+  sessions      Session[]
+  bookings      Booking[]
+  reviews       Review[]
+  provider      Provider?
+  inquiries     Inquiry[]
+  wishlistItems WishlistItem[]
+
+  // Community Stories & Social Graph
+  stories       Story[]        @relation("StoryAuthor")
+  storyComments StoryComment[]
+  storyLikes    StoryLike[]
+  following     UserFollow[]   @relation("UserFollowing")
+  followers     UserFollow[]   @relation("UserFollowers")
 
   // Referral Fields
-  referralCode        String?    @unique
-  referredById        String?
-  referredBy          User?      @relation("UserReferrals", fields: [referredById], references: [id])
-  referredUsers       User[]     @relation("UserReferrals")
+  referralCode  String?   @unique
+  referredById  String?
+  referredBy    User?     @relation("UserReferrals", fields: [referredById], references: [id])
+  referredUsers User[]    @relation("UserReferrals")
 
   referralsAsReferrer Referral[] @relation("ReferrerRelation")
   referralAsReferred  Referral?  @relation("ReferredRelation")
 
   // Wallet & Discount Relations
-  wallet              Wallet?
-  createdCoupons      Coupon[]           @relation("CouponCreatedBy")
-  updatedCoupons      Coupon[]           @relation("CouponUpdatedBy")
-  couponRedemptions   CouponRedemption[]
+  wallet            Wallet?
+  createdCoupons    Coupon[]           @relation("CouponCreatedBy")
+  updatedCoupons    Coupon[]           @relation("CouponUpdatedBy")
+  couponRedemptions CouponRedemption[]
 
+  // Marketplace Trust, Support & Notifications
+  platformReviews PlatformReview[]
+  packageFaqs     PackageFaq[]
+  disputes        DisputeTicket[]
+  adminAuditLogs  AdminAuditLog[]   @relation("AdminAuditLogs")
+  notifications   AppNotification[]
+
+  @@index([role])
+  @@index([referredById])
+  @@index([deletedAt])
+  @@index([createdAt])
   @@map("users")
 }
 
@@ -65,6 +87,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
   @@map("accounts")
 }
 
@@ -76,6 +99,8 @@ model OtpVerification {
   verified  Boolean  @default(false)
   createdAt DateTime @default(now())
 
+  @@index([phone, expiresAt])
+  @@index([expiresAt])
   @@map("otp_verifications")
 }
 
@@ -87,6 +112,7 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("sessions")
 }
 
@@ -114,15 +140,48 @@ model Provider {
   logo         String?
   status       ProviderStatus @default(PENDING)
   documents    String[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+
+  // Capabilities & Profile
+  baseCity            String?
+  yearsInBusiness     Int?
+  destinationsCovered String[] @default([])
+  specializations     String[] @default([])
+  languages           String[] @default([])
+  maxGroupCapacity    Int?
+  avgResponseMinutes  Int?
+
+  // KYC & Tax
+  panNumber        String?
+  gstin            String?
+  tourismLicenseNo String?
+
+  // Payout Bank / UPI
+  bankAccountHolder String?
+  bankAccountNumber String?
+  bankIfsc          String?
+  upiId             String?
+
+  // Moderation & Quality Metrics
+  rejectionReason  String? @db.Text
+  suspensionReason String? @db.Text
+  avgRating        Decimal @default(0) @db.Decimal(3, 2)
+  totalReviews     Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   packages              Package[]
   stories               Story[]
   coupons               Coupon[]
   commissionAdjustments CommissionAdjustment[]
+  reviews               Review[]
+  payouts               ProviderPayout[]
+  disputes              DisputeTicket[]
+  faqs                  PackageFaq[]
 
+  @@index([status])
+  @@index([createdAt])
   @@map("providers")
 }
 
@@ -131,25 +190,28 @@ model Provider {
 // ─────────────────────────────────────────────
 
 model Package {
-  id             String          @id @default(cuid())
-  providerId     String
-  title          String
-  slug           String          @unique
-  description    String          @db.Text
-  country        String
-  destination    String
-  category       PackageCategory
-  durationDays   Int
-  pricePerPerson Decimal         @db.Decimal(10, 2)
-  maxTravelers   Int             @default(20)
-  images         String[]
-  inclusions     String[]
-  exclusions     String[]
-  isActive       Boolean         @default(true)
-  avgRating      Float           @default(0)
-  totalReviews   Int             @default(0)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id               String                  @id @default(cuid())
+  providerId       String
+  title            String
+  slug             String                  @unique
+  description      String                  @db.Text
+  country          String
+  destination      String
+  category         PackageCategory
+  durationDays     Int
+  pricePerPerson   Decimal                 @db.Decimal(10, 2)
+  maxTravelers     Int                     @default(20)
+  images           String[]
+  inclusions       String[]
+  exclusions       String[]
+  isActive         Boolean                 @default(true)
+  moderationStatus PackageModerationStatus @default(APPROVED)
+  moderationNotes  String?                 @db.Text
+  avgRating        Decimal                 @default(0) @db.Decimal(3, 2)
+  totalReviews     Int                     @default(0)
+  deletedAt        DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
 
   provider       Provider        @relation(fields: [providerId], references: [id], onDelete: Cascade)
   itinerary      Itinerary[]
@@ -157,29 +219,111 @@ model Package {
   bookings       Booking[]
   reviews        Review[]
   stories        Story[]
+  inquiries      Inquiry[]
+  wishlistItems  WishlistItem[]
+  faqs           PackageFaq[]
 
+  @@index([providerId])
+  @@index([category])
+  @@index([country])
+  @@index([destination])
+  @@index([isActive, deletedAt])
+  @@index([moderationStatus, isActive])
+  @@index([pricePerPerson])
+  @@index([avgRating])
+  @@index([createdAt])
   @@map("packages")
 }
 
+// ─────────────────────────────────────────────
+// STORIES & COMMUNITY SOCIAL
+// ─────────────────────────────────────────────
+
 model Story {
-  id          String   @id @default(cuid())
-  providerId  String
-  packageId   String
-  title       String
-  slug        String   @unique
-  coverImage  String
-  excerpt     String
-  content     String   @db.Text
-  images      String[]
-  isActive    Boolean  @default(true)
-  views       Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  providerId    String?
+  packageId     String?
+  authorId      String?
+  title         String
+  slug          String   @unique
+  coverImage    String
+  excerpt       String
+  content       String   @db.Text
+  images        String[]
+  media         Json?
+  location      String?
+  tags          String[] @default([])
+  aspectRatio   String?
+  budget        String?
+  localTip      String?  @db.Text
+  userBadge     String?  @default("Verified Traveler")
+  isActive      Boolean  @default(true)
+  views         Int      @default(0)
+  likesCount    Int      @default(0)
+  commentsCount Int      @default(0)
+  savedCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  provider    Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  package     Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  provider Provider?      @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  package  Package?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  author   User?          @relation("StoryAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  comments StoryComment[]
+  likes    StoryLike[]
 
+  @@index([providerId])
+  @@index([packageId])
+  @@index([authorId])
+  @@index([isActive, createdAt])
+  @@index([likesCount])
+  @@index([location])
   @@map("stories")
+}
+
+model StoryComment {
+  id        String   @id @default(cuid())
+  storyId   String
+  userId    String
+  text      String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@index([userId])
+  @@map("story_comments")
+}
+
+model StoryLike {
+  id        String   @id @default(cuid())
+  storyId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
+  @@index([storyId])
+  @@index([userId])
+  @@map("story_likes")
+}
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+  @@map("user_follows")
 }
 
 model Itinerary {
@@ -208,11 +352,14 @@ model AvailableDate {
   package  Package   @relation(fields: [packageId], references: [id], onDelete: Cascade)
   bookings Booking[]
 
+  @@index([packageId, startDate])
+  @@index([packageId, isAvailable, spotsLeft])
+  @@index([startDate])
   @@map("available_dates")
 }
 
 // ─────────────────────────────────────────────
-// BOOKING
+// BOOKING & TRAVELERS
 // ─────────────────────────────────────────────
 
 model Booking {
@@ -222,33 +369,69 @@ model Booking {
   availableDateId String
   travelers       Int
   totalAmount     Decimal       @db.Decimal(10, 2)
-  paidAmount      Decimal       @db.Decimal(10, 2) @default(0)
+  paidAmount      Decimal       @default(0) @db.Decimal(10, 2)
   status          BookingStatus @default(PENDING)
   notes           String?       @db.Text
-  
+
+  // Payment Plan & Tax Breakdown
+  planType       String    @default("full")
+  depositAmount  Decimal   @default(0.00) @db.Decimal(10, 2)
+  balanceDue     Decimal   @default(0.00) @db.Decimal(10, 2)
+  balanceDueDate DateTime?
+  customDate     DateTime?
+  gstAmount      Decimal   @default(0.00) @db.Decimal(10, 2)
+  tcsAmount      Decimal   @default(0.00) @db.Decimal(10, 2)
+  walletDebited  Boolean   @default(false)
+
   // Discount Fields
-  couponDiscount    Decimal       @db.Decimal(10, 2) @default(0.00)
-  bankOfferDiscount Decimal       @db.Decimal(10, 2) @default(0.00)
-  walletApplied     Decimal       @db.Decimal(10, 2) @default(0.00)
+  couponDiscount    Decimal @default(0.00) @db.Decimal(10, 2)
+  bankOfferDiscount Decimal @default(0.00) @db.Decimal(10, 2)
+  walletApplied     Decimal @default(0.00) @db.Decimal(10, 2)
   bankOfferId       String?
 
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user                 User                  @relation(fields: [userId], references: [id])
   package              Package               @relation(fields: [packageId], references: [id])
   availableDate        AvailableDate         @relation(fields: [availableDateId], references: [id])
   payments             Payment[]
+  paymentTransactions  PaymentTransaction[]
+  bookingTravelers     BookingTraveler[]
   review               Review?
+  platformReview       PlatformReview?
+  providerPayout       ProviderPayout?
+  disputes             DisputeTicket[]
   couponRedemptions    CouponRedemption[]
   walletTransactions   WalletTransaction[]
   commissionAdjustment CommissionAdjustment?
 
+  @@index([userId, createdAt])
+  @@index([packageId])
+  @@index([availableDateId])
+  @@index([status])
+  @@index([createdAt])
   @@map("bookings")
 }
 
+model BookingTraveler {
+  id        String   @id @default(cuid())
+  bookingId String
+  fullName  String
+  age       Int?
+  gender    String?
+  idType    String?
+  idNumber  String?
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_travelers")
+}
+
 // ─────────────────────────────────────────────
-// PAYMENT
+// PAYMENT & LEDGER
 // ─────────────────────────────────────────────
 
 model Payment {
@@ -257,38 +440,261 @@ model Payment {
   amount           Decimal        @db.Decimal(10, 2)
   currency         String         @default("INR")
   gateway          PaymentGateway
-  gatewayOrderId   String?
-  gatewayPaymentId String?
+  gatewayOrderId   String?        @unique
+  gatewayPaymentId String?        @unique
   status           PaymentStatus  @default(PENDING)
   isPartial        Boolean        @default(false)
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking      Booking              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  transactions PaymentTransaction[]
 
+  @@index([bookingId])
+  @@index([status])
+  @@index([createdAt])
   @@map("payments")
 }
 
+model PaymentTransaction {
+  id               String   @id @default(cuid())
+  paymentId        String?
+  bookingId        String
+  type             String
+  amount           Decimal  @db.Decimal(10, 2)
+  gatewayOrderId   String?
+  gatewayPaymentId String?
+  rawPayload       Json?
+  createdAt        DateTime @default(now())
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([bookingId, createdAt])
+  @@index([gatewayOrderId])
+  @@index([gatewayPaymentId])
+  @@map("payment_transactions")
+}
+
+model PaymentWebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@index([eventType, processedAt])
+  @@map("payment_webhook_events")
+}
+
 // ─────────────────────────────────────────────
-// REVIEW
+// INQUIRIES & WISHLIST
 // ─────────────────────────────────────────────
 
-model Review {
+model Inquiry {
+  id             String    @id @default(cuid())
+  referenceCode  String    @unique
+  userId         String?
+  packageId      String?
+  packageSlug    String?
+  type           String    @default("CALLBACK")
+  name           String
+  phone          String?
+  email          String?
+  travelers      Int?
+  preferredMonth String?
+  message        String?   @db.Text
+  status         String    @default("NEW")
+  providerNotes  String?   @db.Text
+  respondedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  package Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([packageId])
+  @@index([status, createdAt])
+  @@index([type])
+  @@map("inquiries")
+}
+
+model WishlistItem {
   id        String   @id @default(cuid())
   userId    String
   packageId String
-  bookingId String   @unique
-  rating    Int
-  title     String?
-  body      String   @db.Text
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
-  user    User    @relation(fields: [userId], references: [id])
-  package Package @relation(fields: [packageId], references: [id])
-  booking Booking @relation(fields: [bookingId], references: [id])
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, packageId])
+  @@index([userId, createdAt])
+  @@index([packageId])
+  @@map("wishlist_items")
+}
+
+// ─────────────────────────────────────────────
+// REVIEW & PLATFORM FEEDBACK
+// ─────────────────────────────────────────────
+
+model Review {
+  id                  String    @id @default(cuid())
+  userId              String
+  packageId           String
+  bookingId           String    @unique
+  providerId          String?
+  rating              Int
+  providerRating      Int?
+  communicationRating Int?
+  guideRating         Int?
+  safetyRating        Int?
+  valueRating         Int?
+  title               String?
+  body                String    @db.Text
+  providerReply       String?   @db.Text
+  providerRepliedAt   DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id])
+  package  Package   @relation(fields: [packageId], references: [id])
+  booking  Booking   @relation(fields: [bookingId], references: [id])
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@index([packageId, createdAt])
+  @@index([providerId, createdAt])
+  @@index([userId])
+  @@index([rating])
   @@map("reviews")
+}
+
+model PlatformReview {
+  id          String   @id @default(cuid())
+  userId      String
+  bookingId   String?  @unique
+  rating      Int
+  npsScore    Int?
+  tags        String[] @default([])
+  comment     String?  @db.Text
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([isPublished, createdAt])
+  @@map("platform_reviews")
+}
+
+// ─────────────────────────────────────────────
+// PACKAGE Q&A, PAYOUTS, DISPUTES, AUDIT & NOTIFICATIONS
+// ─────────────────────────────────────────────
+
+model PackageFaq {
+  id          String   @id @default(cuid())
+  packageId   String
+  providerId  String
+  userId      String?
+  question    String   @db.Text
+  answer      String?  @db.Text
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  package  Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([packageId, isPublished])
+  @@index([providerId])
+  @@index([userId])
+  @@map("package_faqs")
+}
+
+model ProviderPayout {
+  id               String       @id @default(cuid())
+  providerId       String
+  bookingId        String       @unique
+  grossAmount      Decimal      @db.Decimal(10, 2)
+  commissionAmount Decimal      @db.Decimal(10, 2)
+  tdsAmount        Decimal      @default(0) @db.Decimal(10, 2)
+  netPayoutAmount  Decimal      @db.Decimal(10, 2)
+  status           PayoutStatus @default(HELD_ESCROW)
+  eligibleAt       DateTime
+  paidAt           DateTime?
+  utrNumber        String?
+  notes            String?      @db.Text
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([providerId, status])
+  @@index([status, eligibleAt])
+  @@map("provider_payouts")
+}
+
+model DisputeTicket {
+  id              String        @id @default(cuid())
+  referenceCode   String        @unique
+  bookingId       String
+  userId          String
+  providerId      String
+  category        String
+  description     String        @db.Text
+  status          DisputeStatus @default(OPEN)
+  resolutionNotes String?       @db.Text
+  refundAmount    Decimal?      @db.Decimal(10, 2)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([providerId, status])
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([bookingId])
+  @@map("dispute_tickets")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  reason     String?  @db.Text
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("AdminAuditLogs", fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+model AppNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  category  String
+  title     String
+  body      String   @db.Text
+  href      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("app_notifications")
 }
 
 // ─────────────────────────────────────────────
@@ -306,6 +712,29 @@ enum ProviderStatus {
   VERIFIED
   REJECTED
   SUSPENDED
+}
+
+enum PackageModerationStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+  SUSPENDED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  ESCALATED
+}
+
+enum PayoutStatus {
+  HELD_ESCROW
+  ELIGIBLE
+  PROCESSING
+  PAID
+  FAILED
 }
 
 enum PackageCategory {
@@ -353,13 +782,15 @@ model Referral {
   referrerId   String
   referredId   String         @unique
   status       ReferralStatus @default(PENDING)
-  rewardAmount Decimal        @db.Decimal(10, 2) @default(500.00)
+  rewardAmount Decimal        @default(500.00) @db.Decimal(10, 2)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
   referrer User @relation("ReferrerRelation", fields: [referrerId], references: [id], onDelete: Cascade)
   referred User @relation("ReferredRelation", fields: [referredId], references: [id], onDelete: Cascade)
 
+  @@index([referrerId])
+  @@index([status])
   @@map("referrals")
 }
 
@@ -393,51 +824,56 @@ enum CouponApplicabilityType {
 }
 
 model Coupon {
-  id                   String               @id @default(cuid())
-  code                 String               @unique
-  title                String
-  description          String?              @db.Text
-  fundedBy             CouponFundedBy
-  providerId           String?
-  discountType         DiscountType
-  discountValue        Decimal              @db.Decimal(10, 2)
-  maxDiscountCap       Decimal?             @db.Decimal(10, 2)
-  minBookingValue      Decimal              @db.Decimal(10, 2) @default(0.00)
-  startDate            DateTime
-  endDate              DateTime
-  usageLimitTotal      Int?
-  usageLimitPerUser    Int                  @default(1)
-  firstBookingOnly     Boolean              @default(false)
-  allowedPaymentMethods String[]            // ["CARD", "UPI", "WALLET", "NETBANKING"]
-  status               CouponStatus         @default(DRAFT)
-  stackingAllowed      Boolean              @default(false)
-  priority             Int                  @default(0)
-  
+  id                    String         @id @default(cuid())
+  code                  String         @unique
+  title                 String
+  description           String?        @db.Text
+  fundedBy              CouponFundedBy
+  providerId            String?
+  discountType          DiscountType
+  discountValue         Decimal        @db.Decimal(10, 2)
+  maxDiscountCap        Decimal?       @db.Decimal(10, 2)
+  minBookingValue       Decimal        @default(0.00) @db.Decimal(10, 2)
+  startDate             DateTime
+  endDate               DateTime
+  usageLimitTotal       Int?
+  usageLimitPerUser     Int            @default(1)
+  firstBookingOnly      Boolean        @default(false)
+  allowedPaymentMethods String[]       // ["CARD", "UPI", "WALLET", "NETBANKING"]
+  status                CouponStatus   @default(DRAFT)
+  stackingAllowed       Boolean        @default(false)
+  priority              Int            @default(0)
+
   // Budget & Audit Controls
-  budgetCap            Decimal?             @db.Decimal(10, 2)
-  budgetSpent          Decimal              @db.Decimal(10, 2) @default(0.00)
-  createdById          String
-  updatedById          String
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  budgetCap   Decimal? @db.Decimal(10, 2)
+  budgetSpent Decimal  @default(0.00) @db.Decimal(10, 2)
+  createdById String
+  updatedById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  provider         Provider?             @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  createdBy        User                  @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy        User                  @relation("CouponUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
-  applicabilities  CouponApplicability[]
-  redemptions      CouponRedemption[]
+  provider        Provider?             @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  createdBy       User                  @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy       User                  @relation("CouponUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  applicabilities CouponApplicability[]
+  redemptions     CouponRedemption[]
 
+  @@index([status, startDate, endDate])
+  @@index([providerId])
+  @@index([fundedBy])
   @@map("coupons")
 }
 
 model CouponApplicability {
-  id        String                  @id @default(cuid())
-  couponId  String
-  type      CouponApplicabilityType
-  value     String                  // Category string (e.g. "ADVENTURE") or specific listing ID (e.g. Package Cuid)
+  id       String                  @id @default(cuid())
+  couponId String
+  type     CouponApplicabilityType
+  value    String                  // Category string (e.g. "ADVENTURE") or specific listing ID (e.g. Package Cuid)
 
   coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
 
+  @@index([couponId])
+  @@index([type, value])
   @@map("coupon_applicabilities")
 }
 
@@ -454,13 +890,16 @@ model CouponRedemption {
   user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
+  @@index([couponId, userId])
+  @@index([bookingId])
+  @@index([status])
   @@map("coupon_redemptions")
 }
 
 model Wallet {
   id        String   @id @default(cuid())
   userId    String   @unique
-  balance   Decimal  @db.Decimal(10, 2) @default(0.00)
+  balance   Decimal  @default(0.00) @db.Decimal(10, 2)
   currency  String   @default("INR")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -494,9 +933,12 @@ model WalletTransaction {
   bookingId String?
   createdAt DateTime                @default(now())
 
-  wallet   Wallet   @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  wallet  Wallet   @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
+  @@index([walletId, createdAt])
+  @@index([bookingId])
+  @@index([source])
   @@map("wallet_transactions")
 }
 
@@ -505,7 +947,7 @@ model CommissionAdjustment {
   bookingId          String         @unique
   providerId         String
   originalPrice      Decimal        @db.Decimal(10, 2)
-  discountAmount     Decimal        @db.Decimal(10, 2) @default(0.00)
+  discountAmount     Decimal        @default(0.00) @db.Decimal(10, 2)
   discountFundedBy   CouponFundedBy
   originalCommission Decimal        @db.Decimal(10, 2)
   adjustedCommission Decimal        @db.Decimal(10, 2)
@@ -516,6 +958,7 @@ model CommissionAdjustment {
   booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
 
+  @@index([providerId, createdAt])
   @@map("commission_adjustments")
 }
 
@@ -525,12 +968,13 @@ model BankOffer {
   title           String
   discountPercent Decimal  @db.Decimal(5, 2)
   maxDiscountCap  Decimal  @db.Decimal(10, 2)
-  minBookingValue Decimal  @db.Decimal(10, 2) @default(0.00)
+  minBookingValue Decimal  @default(0.00) @db.Decimal(10, 2)
   startDate       DateTime
   endDate         DateTime
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
 
+  @@index([isActive, startDate, endDate])
   @@map("bank_offers")
 }
 

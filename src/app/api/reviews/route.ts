@@ -1,6 +1,32 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, connection } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { z } from "zod"
+import { readJson } from "@/lib/http"
+import { syncCompletedBookingsForUser } from "@/lib/autoCompleteBookings"
+
+const subRatingSchema = z.coerce.number().int().min(1).max(5).optional()
+
+const createReviewSchema = z.object({
+  packageId: z.string().trim().min(1),
+  bookingId: z.string().trim().min(1),
+  rating: z.coerce.number().int().min(1, "Rating must be between 1 and 5").max(5),
+  providerRating: subRatingSchema,
+  communicationRating: subRatingSchema,
+  guideRating: subRatingSchema,
+  safetyRating: subRatingSchema,
+  valueRating: subRatingSchema,
+  title: z.string().trim().max(150).optional().nullable(),
+  body: z
+    .string()
+    .trim()
+    .min(20, "Review must be at least 20 characters")
+    .max(3000, "Review cannot exceed 3000 characters"),
+})
+
+function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,21 +35,33 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { packageId, bookingId, rating, title, body } = await req.json()
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
 
-    if (!packageId || !bookingId || !rating || !body) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    const parsed = createReviewSchema.safeParse(parsedBody.data)
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Missing or invalid review fields" },
+        { status: 400 }
+      )
     }
 
-    if (rating < 1 || rating > 5) {
-      return NextResponse.json({ error: "Rating must be between 1 and 5" }, { status: 400 })
-    }
+    const {
+      packageId,
+      bookingId,
+      rating,
+      providerRating,
+      communicationRating,
+      guideRating,
+      safetyRating,
+      valueRating,
+      title,
+      body,
+    } = parsed.data
 
-    if (body.length < 20) {
-      return NextResponse.json({ error: "Review must be at least 20 characters" }, { status: 400 })
-    }
+    // Automatically mark any past confirmed trips for this user as COMPLETED before verifying
+    await syncCompletedBookingsForUser(session.user.id)
 
-    // Verify booking exists, belongs to user, and is COMPLETED
     const booking = await prisma.booking.findFirst({
       where: {
         id: bookingId,
@@ -31,51 +69,112 @@ export async function POST(req: NextRequest) {
         packageId,
         status: "COMPLETED",
       },
+      include: {
+        package: {
+          select: {
+            id: true,
+            title: true,
+            providerId: true,
+            provider: { select: { userId: true } },
+          },
+        },
+      },
     })
 
     if (!booking) {
-      return NextResponse.json({
-        error: "You can only review packages you have completed"
-      }, { status: 403 })
+      return NextResponse.json(
+        { error: "You can only review packages you have completed" },
+        { status: 403 }
+      )
     }
 
-    // Check if already reviewed this booking
     const existing = await prisma.review.findUnique({
       where: { bookingId },
     })
 
     if (existing) {
-      return NextResponse.json({
-        error: "You have already reviewed this booking"
-      }, { status: 409 })
+      return NextResponse.json(
+        { error: "You have already reviewed this booking" },
+        { status: 409 }
+      )
     }
 
-    // Create review
-    const review = await prisma.review.create({
-      data: {
-        userId: session.user.id,
-        packageId,
-        bookingId,
-        rating,
-        title: title || null,
-        body,
-      },
-    })
+    const providerId = booking.package.providerId
 
-    // Update package avgRating and totalReviews
-    const allReviews = await prisma.review.findMany({
-      where: { packageId },
-      select: { rating: true },
-    })
+    const review = await prisma.$transaction(async (tx) => {
+      const createdReview = await tx.review.create({
+        data: {
+          userId: session.user.id,
+          packageId,
+          bookingId,
+          providerId,
+          rating,
+          providerRating: providerRating ?? rating,
+          communicationRating: communicationRating ?? null,
+          guideRating: guideRating ?? null,
+          safetyRating: safetyRating ?? null,
+          valueRating: valueRating ?? null,
+          title: title || null,
+          body,
+        },
+      })
 
-    const avgRating = allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length
+      // Update Package avgRating and totalReviews atomically
+      const pkgStats = await tx.review.aggregate({
+        where: { packageId },
+        _avg: { rating: true },
+        _count: { rating: true },
+      })
 
-    await prisma.package.update({
-      where: { id: packageId },
-      data: {
-        avgRating: Math.round(avgRating * 10) / 10,
-        totalReviews: allReviews.length,
-      },
+      const pkgAvgRating = round2(pkgStats._avg.rating ?? 0)
+      const pkgTotalReviews = pkgStats._count.rating ?? 0
+
+      await tx.package.update({
+        where: { id: packageId },
+        data: {
+          avgRating: pkgAvgRating,
+          totalReviews: pkgTotalReviews,
+        },
+      })
+
+      // Update Provider avgRating and totalReviews atomically
+      const providerReviews = await tx.review.findMany({
+        where: {
+          OR: [{ providerId }, { package: { providerId } }],
+        },
+        select: { rating: true, providerRating: true },
+      })
+
+      const providerTotalReviews = providerReviews.length
+      const providerAvgRating =
+        providerTotalReviews > 0
+          ? round2(
+              providerReviews.reduce(
+                (sum, r) => sum + (r.providerRating ?? r.rating),
+                0
+              ) / providerTotalReviews
+            )
+          : 0
+
+      await tx.provider.update({
+        where: { id: providerId },
+        data: {
+          avgRating: providerAvgRating,
+          totalReviews: providerTotalReviews,
+        },
+      })
+
+      await tx.appNotification.create({
+        data: {
+          userId: booking.package.provider.userId,
+          category: "REVIEW",
+          title: `New ${rating}★ Review on ${booking.package.title}`,
+          body: title ? `"${title}" — ${body.slice(0, 120)}` : body.slice(0, 140),
+          href: "/provider/dashboard",
+        },
+      })
+
+      return createdReview
     })
 
     return NextResponse.json({ review }, { status: 201 })
@@ -87,19 +186,31 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    await connection()
     const { searchParams } = new URL(req.url)
     const packageId = searchParams.get("packageId")
+    const providerId = searchParams.get("providerId")
 
-    if (!packageId) {
-      return NextResponse.json({ error: "packageId required" }, { status: 400 })
+    if (!packageId && !providerId) {
+      return NextResponse.json(
+        { error: "packageId or providerId required" },
+        { status: 400 }
+      )
     }
 
     const reviews = await prisma.review.findMany({
-      where: { packageId },
+      where: {
+        ...(packageId ? { packageId } : {}),
+        ...(providerId
+          ? { OR: [{ providerId }, { package: { providerId } }] }
+          : {}),
+      },
       include: {
         user: { select: { name: true, image: true } },
+        package: { select: { id: true, title: true, slug: true } },
       },
       orderBy: { createdAt: "desc" },
+      take: 50,
     })
 
     return NextResponse.json({ reviews })

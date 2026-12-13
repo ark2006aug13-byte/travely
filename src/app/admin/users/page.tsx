@@ -2,14 +2,36 @@
 // src/app/admin/users/page.tsx
 
 import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/authRoles"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import Image from "next/image"
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
   const session = await auth()
-  if (!session?.user?.id || session.user.role !== "ADMIN") redirect("/")
+  if (!session?.user?.id || !isAdminRole(session.user.role)) redirect("/")
+
+  const resolvedParams = await searchParams
+  const q = resolvedParams.q?.trim() || ""
 
   const users = await prisma.user.findMany({
+    where: q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+            {
+              provider: {
+                is: { businessName: { contains: q, mode: "insensitive" } },
+              },
+            },
+          ],
+        }
+      : undefined,
     include: {
       _count: { select: { bookings: true } },
       provider: { select: { businessName: true, status: true } },
@@ -39,9 +61,9 @@ export default async function AdminUsersPage() {
       <div className="space-y-3">
         {users.map((user) => (
           <div key={user.id} className="flex items-center gap-4 p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border)] transition-all">
-            <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] border border-[color:var(--accent-border)] flex items-center justify-center overflow-hidden flex-shrink-0">
+            <div className="relative w-10 h-10 rounded-full bg-[var(--accent-soft)] border border-[color:var(--accent-border)] flex items-center justify-center overflow-hidden flex-shrink-0">
               {user.image ? (
-                <img src={user.image} alt="" className="w-full h-full object-cover rounded-full" />
+                <Image src={user.image} alt="" fill unoptimized className="object-cover rounded-full" />
               ) : (
                 <span className="text-[var(--accent)] font-bold text-sm">
                   {user.name?.[0]?.toUpperCase() ?? "U"}

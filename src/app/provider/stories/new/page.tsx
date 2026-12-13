@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Loader2, Plus, Trash2, ArrowLeft, BookText } from "lucide-react"
 import Link from "next/link"
+import Image from "next/image"
 
 const schema = z.object({
   packageId: z.string().min(1, "Select a package"),
@@ -31,12 +32,12 @@ export default function NewStoryPage() {
   const [error, setError] = useState("")
   const [packages, setPackages] = useState<ProviderPackage[]>([])
   const [loadingPackages, setLoadingPackages] = useState(true)
+  const [selectedPackageId, setSelectedPackageId] = useState("")
 
   const {
     register,
     handleSubmit,
     control,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<StoryForm>({
     resolver: zodResolver(schema),
@@ -44,7 +45,6 @@ export default function NewStoryPage() {
   })
 
   const imagesField = useFieldArray({ control, name: "images" })
-  const selectedPackageId = watch("packageId")
   const selectedPackage = packages.find((p) => p.id === selectedPackageId)
 
   useEffect(() => {
@@ -122,7 +122,7 @@ export default function NewStoryPage() {
               </Link>
             </div>
           ) : (
-            <select {...register("packageId")}
+            <select {...register("packageId", { onChange: (e) => setSelectedPackageId(e.target.value) })}
               className="w-full px-4 py-3 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent-border-strong)] transition-all text-sm">
               <option value="">Select a package</option>
               {packages.map((pkg) => (
@@ -137,9 +137,9 @@ export default function NewStoryPage() {
           {/* Preview of selected package */}
           {selectedPackage && (
             <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)]">
-              <div className="w-12 h-12 rounded-lg overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
+              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
                 {selectedPackage.images[0] && (
-                  <img src={selectedPackage.images[0]} alt="" className="w-full h-full object-cover" />
+                  <Image src={selectedPackage.images[0]} alt="" fill unoptimized className="object-cover" />
                 )}
               </div>
               <div>

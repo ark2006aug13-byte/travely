@@ -1,14 +1,30 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { z } from "zod"
+import { readJson } from "@/lib/http"
+import { safeMediaUrlSchema } from "@/lib/urlSecurity"
+
+const createStorySchema = z.object({
+  packageId: z.string().trim().min(1),
+  title: z.string().trim().min(3).max(200),
+  excerpt: z.string().trim().min(5).max(500),
+  content: z.string().trim().min(10).max(20000),
+  coverImage: safeMediaUrlSchema,
+  images: z.array(safeMediaUrlSchema).max(20).optional().default([]),
+})
 
 function generateSlug(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .trim() + "-" + Date.now()
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .trim() +
+    "-" +
+    Date.now()
+  )
 }
 
 export async function POST(req: NextRequest) {
@@ -26,15 +42,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Provider not verified" }, { status: 403 })
     }
 
-    const { packageId, title, excerpt, content, coverImage, images } = await req.json()
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
 
-    if (!packageId || !title || !excerpt || !content || !coverImage) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    const parsed = createStorySchema.safeParse(parsedBody.data)
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Missing or invalid fields" },
+        { status: 400 }
+      )
     }
 
-    // Verify the package belongs to this provider
+    const d = parsed.data
     const pkg = await prisma.package.findFirst({
-      where: { id: packageId, providerId: provider.id },
+      where: { id: d.packageId, providerId: provider.id, deletedAt: null },
     })
 
     if (!pkg) {
@@ -44,13 +65,13 @@ export async function POST(req: NextRequest) {
     const story = await prisma.story.create({
       data: {
         providerId: provider.id,
-        packageId,
-        title,
-        slug: generateSlug(title),
-        excerpt,
-        content,
-        coverImage,
-        images: images ?? [],
+        packageId: d.packageId,
+        title: d.title,
+        slug: generateSlug(d.title),
+        excerpt: d.excerpt,
+        content: d.content,
+        coverImage: d.coverImage,
+        images: d.images,
         isActive: true,
       },
     })
@@ -62,7 +83,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     const session = await auth()
     if (!session?.user?.id) {

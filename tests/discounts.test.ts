@@ -1,174 +1,206 @@
 import { prisma } from "../src/lib/prisma"
 import { validateCoupon, calculateCheckoutPricing } from "../src/lib/discounts"
 
+interface LockedCouponTestRow {
+  id: string
+  usageLimitTotal: number | null
+  usageLimitPerUser: number | null
+  budgetCap: number | null
+  budgetSpent: number | null
+}
+
 async function runTests() {
   console.log("=== STARTING DISCOUNT & LEDGER SYSTEM INTEGRATION TESTS ===")
+  const runTag = String(Date.now())
+  const adminCode = `ADMIN300_${runTag}`
+  const providerCode = `SKIDEAL10_${runTag}`
+  const exhaustedCode = `EXHAUSTED_${runTag}`
+  const limitedCode = `LIMIT1_${runTag}`
+  const bankName = `TESTBANK_${runTag}`
 
-  // 1. Setup Mock User
-  const testUser = await prisma.user.create({
-    data: {
-      name: "Test Traveler",
-      email: `traveler-${Date.now()}@test.com`,
-      role: "USER"
-    }
-  })
-
-  const anotherUser = await prisma.user.create({
-    data: {
-      name: "Second Traveler",
-      email: `traveler2-${Date.now()}@test.com`,
-      role: "USER"
-    }
-  })
-
-  const testProviderUser = await prisma.user.create({
-    data: {
-      name: "Test Provider Owner",
-      email: `provider-${Date.now()}@test.com`,
-      role: "PROVIDER"
-    }
-  })
-
-  const provider = await prisma.provider.create({
-    data: {
-      userId: testProviderUser.id,
-      businessName: "Test Adventures Ltd",
-      status: "VERIFIED"
-    }
-  })
-
-  // 2. Setup Mock Package
-  const pkg = await prisma.package.create({
-    data: {
-      providerId: provider.id,
-      title: "Alpine Skiing Escape",
-      slug: `alpine-skiing-${Date.now()}`,
-      description: "Swiss Alps Adventure",
-      destination: "Swiss Alps",
-      country: "Switzerland",
-      category: "ADVENTURE",
-      durationDays: 5,
-      pricePerPerson: 10000.00,
-      maxTravelers: 10,
-      isActive: true,
-      images: ["image.jpg"]
-    }
-  })
-
-  // 3. Create Wallets
-  const travelerWallet = await prisma.wallet.create({
-    data: {
-      userId: testUser.id,
-      balance: 1500.00, // ₹1,500 wallet balance
-      currency: "INR"
-    }
-  })
-
-  // 4. Create Mock Coupons (Admin, Provider, Expired, Out of Budget)
-  const adminCoupon = await prisma.coupon.create({
-    data: {
-      code: "ADMIN300",
-      title: "Admin 300 Flat",
-      fundedBy: "ADMIN",
-      discountType: "FLAT",
-      discountValue: 300.00,
-      minBookingValue: 1000.00,
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2027-12-31"),
-      status: "ACTIVE",
-      createdById: testProviderUser.id,
-      updatedById: testProviderUser.id
-    }
-  })
-
-  const providerCoupon = await prisma.coupon.create({
-    data: {
-      code: "SKIDEAL10",
-      title: "10% Provider Discount",
-      fundedBy: "PROVIDER",
-      providerId: provider.id,
-      discountType: "PERCENTAGE",
-      discountValue: 10.00,
-      minBookingValue: 5000.00,
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2027-12-31"),
-      status: "ACTIVE",
-      createdById: testProviderUser.id,
-      updatedById: testProviderUser.id,
-      applicabilities: {
-        create: {
-          type: "LISTING",
-          value: pkg.id
-        }
-      }
-    }
-  })
-
-  const budgetExhaustedCoupon = await prisma.coupon.create({
-    data: {
-      code: "EXHAUSTED",
-      title: "No Budget Coupon",
-      fundedBy: "ADMIN",
-      discountType: "FLAT",
-      discountValue: 500.00,
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2027-12-31"),
-      status: "ACTIVE",
-      budgetCap: 100.00,
-      budgetSpent: 100.00, // budget spent equals cap
-      createdById: testProviderUser.id,
-      updatedById: testProviderUser.id
-    }
-  })
-
-  const limitedCoupon = await prisma.coupon.create({
-    data: {
-      code: "LIMIT1",
-      title: "Limit 1 Coupon",
-      fundedBy: "ADMIN",
-      discountType: "FLAT",
-      discountValue: 100.00,
-      usageLimitTotal: 1,
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2027-12-31"),
-      status: "ACTIVE",
-      createdById: testProviderUser.id,
-      updatedById: testProviderUser.id
-    }
-  })
-
-  const bankOffer = await prisma.bankOffer.create({
-    data: {
-      bankName: "HDFC",
-      title: "HDFC Card Offer",
-      discountPercent: 5.00,
-      maxDiscountCap: 1000.00,
-      minBookingValue: 5000.00,
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2027-12-31")
-    }
-  })
-
-  const dateRecord = await prisma.availableDate.create({
-    data: {
-      packageId: pkg.id,
-      startDate: new Date("2026-09-01"),
-      endDate: new Date("2026-09-05"),
-      spotsLeft: 5,
-      isAvailable: true
-    }
-  })
-
-  console.log("✓ Test setup completed successfully.")
-
-  let mockBookingsCreated: string[] = []
+  let testUser: { id: string } | null = null
+  let anotherUser: { id: string } | null = null
+  let testProviderUser: { id: string } | null = null
+  let provider: { id: string } | null = null
+  let pkg: { id: string } | null = null
+  let travelerWallet: { id: string } | null = null
+  const createdCouponIds: string[] = []
+  let limitedCouponId = ""
+  let bankOffer: { id: string } | null = null
+  let dateRecord: { id: string } | null = null
+  const mockBookingsCreated: string[] = []
 
   try {
+    // 1. Setup Mock User
+    testUser = await prisma.user.create({
+      data: {
+        name: "Test Traveler",
+        email: `traveler-${runTag}@test.com`,
+        role: "USER"
+      }
+    })
+
+    anotherUser = await prisma.user.create({
+      data: {
+        name: "Second Traveler",
+        email: `traveler2-${runTag}@test.com`,
+        role: "USER"
+      }
+    })
+
+    testProviderUser = await prisma.user.create({
+      data: {
+        name: "Test Provider Owner",
+        email: `provider-${runTag}@test.com`,
+        role: "PROVIDER"
+      }
+    })
+
+    provider = await prisma.provider.create({
+      data: {
+        userId: testProviderUser.id,
+        businessName: "Test Adventures Ltd",
+        status: "VERIFIED"
+      }
+    })
+
+    // 2. Setup Mock Package
+    pkg = await prisma.package.create({
+      data: {
+        providerId: provider.id,
+        title: "Alpine Skiing Escape",
+        slug: `alpine-skiing-${runTag}`,
+        description: "Swiss Alps Adventure",
+        destination: "Swiss Alps",
+        country: "Switzerland",
+        category: "ADVENTURE",
+        durationDays: 5,
+        pricePerPerson: 10000.00,
+        maxTravelers: 10,
+        isActive: true,
+        images: ["image.jpg"]
+      }
+    })
+
+    // 3. Create Wallets
+    travelerWallet = await prisma.wallet.create({
+      data: {
+        userId: testUser.id,
+        balance: 1500.00, // ₹1,500 wallet balance
+        currency: "INR"
+      }
+    })
+
+    // 4. Create Mock Coupons (Admin, Provider, Expired, Out of Budget)
+    const adminCoupon = await prisma.coupon.create({
+      data: {
+        code: adminCode,
+        title: "Admin 300 Flat",
+        fundedBy: "ADMIN",
+        discountType: "FLAT",
+        discountValue: 300.00,
+        minBookingValue: 1000.00,
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2027-12-31"),
+        status: "ACTIVE",
+        createdById: testProviderUser.id,
+        updatedById: testProviderUser.id
+      }
+    })
+    createdCouponIds.push(adminCoupon.id)
+
+    const providerCoupon = await prisma.coupon.create({
+      data: {
+        code: providerCode,
+        title: "10% Provider Discount",
+        fundedBy: "PROVIDER",
+        providerId: provider.id,
+        discountType: "PERCENTAGE",
+        discountValue: 10.00,
+        minBookingValue: 5000.00,
+        stackingAllowed: true,
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2027-12-31"),
+        status: "ACTIVE",
+        createdById: testProviderUser.id,
+        updatedById: testProviderUser.id,
+        applicabilities: {
+          create: {
+            type: "LISTING",
+            value: pkg.id
+          }
+        }
+      }
+    })
+    createdCouponIds.push(providerCoupon.id)
+
+    const budgetExhaustedCoupon = await prisma.coupon.create({
+      data: {
+        code: exhaustedCode,
+        title: "No Budget Coupon",
+        fundedBy: "ADMIN",
+        discountType: "FLAT",
+        discountValue: 500.00,
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2027-12-31"),
+        status: "ACTIVE",
+        budgetCap: 100.00,
+        budgetSpent: 100.00, // budget spent equals cap
+        createdById: testProviderUser.id,
+        updatedById: testProviderUser.id
+      }
+    })
+    createdCouponIds.push(budgetExhaustedCoupon.id)
+
+    const limitedCoupon = await prisma.coupon.create({
+      data: {
+        code: limitedCode,
+        title: "Limit 1 Coupon",
+        fundedBy: "ADMIN",
+        discountType: "FLAT",
+        discountValue: 100.00,
+        usageLimitTotal: 1,
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2027-12-31"),
+        status: "ACTIVE",
+        createdById: testProviderUser.id,
+        updatedById: testProviderUser.id
+      }
+    })
+    limitedCouponId = limitedCoupon.id
+    createdCouponIds.push(limitedCoupon.id)
+
+    bankOffer = await prisma.bankOffer.create({
+      data: {
+        bankName,
+        title: "HDFC Card Offer",
+        discountPercent: 5.00,
+        maxDiscountCap: 1000.00,
+        minBookingValue: 5000.00,
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2027-12-31")
+      }
+    })
+
+    const startD = new Date(Date.now() + 30 * 86400000)
+    const endD = new Date(startD.getTime() + 5 * 86400000)
+    dateRecord = await prisma.availableDate.create({
+      data: {
+        packageId: pkg.id,
+        startDate: startD,
+        endDate: endD,
+        spotsLeft: 5,
+        isAvailable: true
+      }
+    })
+
+    console.log("✓ Test setup completed successfully.")
+
     // Test 1: Validate coupon checks
     console.log("\nTesting Coupon Validation Rule Checks...")
     
     // Normal Active Admin Coupon
-    const valAdmin = await validateCoupon("ADMIN300", testUser.id, {
+    const valAdmin = await validateCoupon(adminCode, testUser.id, {
       packageId: pkg.id,
       subtotal: 10000.00
     })
@@ -176,7 +208,7 @@ async function runTests() {
     if (!valAdmin.success || valAdmin.discountAmount !== 300) throw new Error("Admin coupon validation failed")
 
     // Scoped Provider Coupon
-    const valProv = await validateCoupon("SKIDEAL10", testUser.id, {
+    const valProv = await validateCoupon(providerCode, testUser.id, {
       packageId: pkg.id,
       subtotal: 10000.00
     })
@@ -184,7 +216,7 @@ async function runTests() {
     if (!valProv.success || valProv.discountAmount !== 1000) throw new Error("Provider coupon validation failed")
 
     // Budget Exhausted Coupon
-    const valExhausted = await validateCoupon("EXHAUSTED", testUser.id, {
+    const valExhausted = await validateCoupon(exhaustedCode, testUser.id, {
       packageId: pkg.id,
       subtotal: 10000.00
     })
@@ -198,7 +230,7 @@ async function runTests() {
       userId: testUser.id,
       travelers: 1,
       pricePerPerson: 10000.00,
-      couponCode: "SKIDEAL10",
+      couponCode: providerCode,
       bankOfferId: bankOffer.id,
       applyWallet: true
     })
@@ -228,10 +260,10 @@ async function runTests() {
     async function runMockBookingTransaction(userId: string) {
       return await prisma.$transaction(async (tx) => {
         // SELECT FOR UPDATE locks the coupon row
-        const lockedCoupons = await tx.$queryRaw<any[]>`
+        const lockedCoupons = await tx.$queryRaw<LockedCouponTestRow[]>`
           SELECT id, "usageLimitTotal", "usageLimitPerUser", "budgetCap", "budgetSpent"
           FROM coupons
-          WHERE id = ${limitedCoupon.id}
+          WHERE id = ${limitedCouponId}
           FOR UPDATE
         `
         const lockedCoupon = lockedCoupons[0]
@@ -239,7 +271,7 @@ async function runTests() {
 
         // Re-verify limits inside transaction
         const currentRedemptions = await tx.couponRedemption.count({
-          where: { couponId: limitedCoupon.id, status: { in: ["CONFIRMED", "PENDING"] } }
+          where: { couponId: limitedCouponId, status: { in: ["CONFIRMED", "PENDING"] } }
         })
 
         if (lockedCoupon.usageLimitTotal !== null && currentRedemptions >= lockedCoupon.usageLimitTotal) {
@@ -250,15 +282,15 @@ async function runTests() {
         const b = await tx.booking.create({
           data: {
             userId,
-            packageId: pkg.id,
-            availableDateId: dateRecord.id,
+            packageId: pkg!.id,
+            availableDateId: dateRecord!.id,
             travelers: 1,
             totalAmount: 9900.00,
             status: "PENDING",
             couponDiscount: 100.00,
             couponRedemptions: {
               create: {
-                couponId: limitedCoupon.id,
+                couponId: limitedCouponId,
                 userId,
                 discountAmountApplied: 100.00,
                 status: "PENDING"
@@ -268,7 +300,7 @@ async function runTests() {
         })
 
         await tx.availableDate.update({
-          where: { id: dateRecord.id },
+          where: { id: dateRecord!.id },
           data: { spotsLeft: { decrement: 1 } }
         })
 
@@ -277,8 +309,8 @@ async function runTests() {
     }
 
     const concurrentResults = await Promise.allSettled([
-      runMockBookingTransaction(testUser.id),
-      runMockBookingTransaction(anotherUser.id)
+      runMockBookingTransaction(testUser!.id),
+      runMockBookingTransaction(anotherUser!.id)
     ])
 
     const succeeded = concurrentResults.filter(r => r.status === "fulfilled")
@@ -287,9 +319,11 @@ async function runTests() {
     console.log(`- Succeeded bookings count: ${succeeded.length} (Expected: 1)`)
     console.log(`- Failed bookings count: ${failed.length} (Expected: 1)`)
 
-    succeeded.forEach((s: any) => {
-      mockBookingsCreated.push(s.value.id)
-    })
+    for (const s of succeeded) {
+      if (s.status === "fulfilled") {
+        mockBookingsCreated.push(s.value.id)
+      }
+    }
 
     if (succeeded.length !== 1 || failed.length !== 1) {
       throw new Error("Concurrency Validation Failed: Multiple concurrent bookings redeemed the single limit coupon")
@@ -338,33 +372,50 @@ async function runTests() {
         where: { id: { in: mockBookingsCreated } }
       })
     }
-    await prisma.walletTransaction.deleteMany({
-      where: { walletId: travelerWallet.id }
-    })
-    await prisma.wallet.delete({
-      where: { id: travelerWallet.id }
-    })
-    await prisma.couponApplicability.deleteMany({
-      where: { couponId: { in: [adminCoupon.id, providerCoupon.id, budgetExhaustedCoupon.id, limitedCoupon.id] } }
-    })
-    await prisma.coupon.deleteMany({
-      where: { id: { in: [adminCoupon.id, providerCoupon.id, budgetExhaustedCoupon.id, limitedCoupon.id] } }
-    })
-    await prisma.bankOffer.delete({
-      where: { id: bankOffer.id }
-    })
-    await prisma.availableDate.delete({
-      where: { id: dateRecord.id }
-    })
-    await prisma.package.delete({
-      where: { id: pkg.id }
-    })
-    await prisma.provider.delete({
-      where: { id: provider.id }
-    })
-    await prisma.user.deleteMany({
-      where: { id: { in: [testUser.id, anotherUser.id, testProviderUser.id] } }
-    })
+    if (travelerWallet) {
+      await prisma.walletTransaction.deleteMany({
+        where: { walletId: travelerWallet.id }
+      })
+      await prisma.wallet.deleteMany({
+        where: { id: travelerWallet.id }
+      })
+    }
+    if (createdCouponIds.length > 0) {
+      await prisma.couponApplicability.deleteMany({
+        where: { couponId: { in: createdCouponIds } }
+      })
+      await prisma.coupon.deleteMany({
+        where: { id: { in: createdCouponIds } }
+      })
+    }
+    if (bankOffer) {
+      await prisma.bankOffer.deleteMany({
+        where: { id: bankOffer.id }
+      })
+    }
+    if (dateRecord) {
+      await prisma.availableDate.deleteMany({
+        where: { id: dateRecord.id }
+      })
+    }
+    if (pkg) {
+      await prisma.package.deleteMany({
+        where: { id: pkg.id }
+      })
+    }
+    if (provider) {
+      await prisma.provider.deleteMany({
+        where: { id: provider.id }
+      })
+    }
+    const userIdsToDelete = [testUser?.id, anotherUser?.id, testProviderUser?.id].filter(
+      (id): id is string => Boolean(id)
+    )
+    if (userIdsToDelete.length > 0) {
+      await prisma.user.deleteMany({
+        where: { id: { in: userIdsToDelete } }
+      })
+    }
     console.log("✓ Cleanup finished.")
   }
 

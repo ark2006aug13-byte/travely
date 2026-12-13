@@ -1,17 +1,17 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import { ensureVerifiedProvider } from "@/lib/providerAuth"
 import Link from "next/link"
-import { Plus, Eye, MapPin, Calendar, BookText } from "lucide-react"
+import Image from "next/image"
+import { Plus, Eye, Calendar, BookText } from "lucide-react"
 import StoryToggleButton from "@/components/provider/StoryToggleButton"
 
 export default async function ProviderStoriesPage() {
   const session = await auth()
   if (!session?.user?.id) redirect("/login")
 
-  const provider = await prisma.provider.findUnique({
-    where: { userId: session.user.id },
-  })
+  const provider = await ensureVerifiedProvider(session.user)
   if (!provider) redirect("/become-provider")
 
   const stories = await prisma.story.findMany({
@@ -57,15 +57,15 @@ export default async function ProviderStoriesPage() {
           {stories.map((story) => (
             <div key={story.id} className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] transition-all">
               <div className="flex gap-4">
-                <div className="w-20 h-20 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
-                  <img src={story.coverImage} alt={story.title} className="w-full h-full object-cover" />
+                <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
+                  <Image src={story.coverImage} alt={story.title} fill unoptimized className="object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-[var(--text)] font-semibold font-heading mb-1">{story.title}</h3>
                       <p className="text-[var(--accent)] text-xs font-medium flex items-center gap-1">
-                        📦 {story.package.title}
+                        {story.package ? `📦 ${story.package.title}` : `📍 ${story.location || "Community Story"}`}
                       </p>
                     </div>
                     <span className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-xs font-medium ${

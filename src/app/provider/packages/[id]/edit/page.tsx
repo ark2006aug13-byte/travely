@@ -1,7 +1,9 @@
 import { auth } from "@/auth"
 import { redirect, notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import { ensureVerifiedProvider, isUserAdmin } from "@/lib/providerAuth"
 import Link from "next/link"
+import Image from "next/image"
 import { ArrowLeft } from "lucide-react"
 import ManageDates from "@/components/provider/ManageDates"
 
@@ -15,13 +17,12 @@ export default async function EditPackagePage({
 
   const { id } = await params
 
-  const provider = await prisma.provider.findUnique({
-    where: { userId: session.user.id },
-  })
+  const provider = await ensureVerifiedProvider(session.user)
   if (!provider) redirect("/become-provider")
 
+  const isAdmin = isUserAdmin(session.user.role, session.user.email)
   const pkg = await prisma.package.findFirst({
-    where: { id, providerId: provider.id },
+    where: { id, ...(isAdmin ? {} : { providerId: provider.id }) },
     include: {
       availableDates: {
         orderBy: { startDate: "asc" },
@@ -47,9 +48,9 @@ export default async function EditPackagePage({
 
       {/* Package summary */}
       <div className="flex gap-4 p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="w-20 h-20 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
+        <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
           {pkg.images[0] && (
-            <img src={pkg.images[0]} alt={pkg.title} className="w-full h-full object-cover" />
+            <Image src={pkg.images[0]} alt={pkg.title} fill unoptimized className="object-cover" />
           )}
         </div>
         <div>

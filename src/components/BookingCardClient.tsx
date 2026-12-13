@@ -2,13 +2,14 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Calendar, Users, Check, Heart, ShoppingCart, Star, HelpCircle, Loader2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Calendar, Users, Check, Heart, ShoppingCart } from "lucide-react"
 import { useCart, useWishlist } from "@/context/CartWishlistContext"
 
 interface AvailableDate {
   id: string
-  startDate: any
-  endDate: any
+  startDate: string | Date
+  endDate: string | Date
   spotsLeft: number
   isAvailable: boolean
 }
@@ -17,7 +18,7 @@ interface Package {
   id: string
   title: string
   slug: string
-  pricePerPerson: any
+  pricePerPerson: number | string
   durationDays: number
   maxTravelers: number
   images: string[]
@@ -31,8 +32,9 @@ interface BookingCardClientProps {
 }
 
 export default function BookingCardClient({ pkg }: BookingCardClientProps) {
-  const { cart, addToCart, isInCart } = useCart()
-  const { wishlist, addToWishlist, removeFromWishlist, isInWishlist } = useWishlist()
+  const router = useRouter()
+  const { addToCart } = useCart()
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist()
 
   // Pre-select first date if available
   const [selectedDateId, setSelectedDateId] = useState<string>(
@@ -44,10 +46,10 @@ export default function BookingCardClient({ pkg }: BookingCardClientProps) {
   const selectedDate = pkg.availableDates.find((d) => d.id === selectedDateId)
   const isWishlisted = isInWishlist(pkg.id)
 
-  const formatPrice = (price: any) =>
+  const formatPrice = (price: number | string) =>
     `₹${Number(price).toLocaleString("en-IN")}`
 
-  const formatDate = (date: any) =>
+  const formatDate = (date: string | Date) =>
     new Date(date).toLocaleDateString("en-IN", {
       day: "numeric",
       month: "short",
@@ -58,7 +60,7 @@ export default function BookingCardClient({ pkg }: BookingCardClientProps) {
     if (isWishlisted) {
       removeFromWishlist(pkg.id)
     } else {
-      addToWishlist({
+      const added = addToWishlist({
         id: pkg.id,
         title: pkg.title,
         slug: pkg.slug,
@@ -68,13 +70,16 @@ export default function BookingCardClient({ pkg }: BookingCardClientProps) {
         durationDays: pkg.durationDays,
         avgRating: pkg.avgRating,
       })
+      if (!added) {
+        router.push(`/login?callbackUrl=/packages/${pkg.slug}`)
+      }
     }
   }
 
   const handleAddToCart = () => {
     if (!selectedDate) return
 
-    addToCart({
+    const added = addToCart({
       packageId: pkg.id,
       title: pkg.title,
       slug: pkg.slug,
@@ -87,6 +92,11 @@ export default function BookingCardClient({ pkg }: BookingCardClientProps) {
       endDate: new Date(selectedDate.endDate).toISOString(),
       travelers: travelers,
     })
+
+    if (!added) {
+      router.push(`/login?callbackUrl=/packages/${pkg.slug}`)
+      return
+    }
 
     setAddedToCartToast(true)
     setTimeout(() => setAddedToCartToast(false), 3000)

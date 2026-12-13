@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
-  ArrowLeft, Plus, Percent, Tag, DollarSign,
-  Check, Pause, Play, Loader2, Sparkles, AlertCircle, ShoppingBag
+  ArrowLeft, Plus, Tag, DollarSign,
+  Pause, Play, Loader2, Sparkles, AlertCircle, ShoppingBag
 } from "lucide-react"
 
 interface Coupon {
@@ -90,8 +90,8 @@ export default function ProviderCouponsPage() {
       setCoupons(jsonCoupons.coupons || [])
       setCommissions(jsonCoupons.commissionAdjustments || [])
       setPackages(jsonPackages.packages || [])
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load coupons")
     } finally {
       setLoading(false)
     }
@@ -146,8 +146,8 @@ export default function ProviderCouponsPage() {
       setBudgetCap("")
 
       await fetchData()
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create coupon")
     } finally {
       setSubmitting(false)
     }
@@ -163,8 +163,8 @@ export default function ProviderCouponsPage() {
       })
       if (!res.ok) throw new Error("Failed to toggle status")
       await fetchData()
-    } catch (err: any) {
-      alert(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to toggle status")
     }
   }
 
@@ -292,7 +292,7 @@ export default function ProviderCouponsPage() {
                 <label className="text-xs text-[var(--text-secondary)] font-medium">Discount Type</label>
                 <select
                   value={discountType}
-                  onChange={(e) => setDiscountType(e.target.value as any)}
+                  onChange={(e) => setDiscountType(e.target.value as "PERCENTAGE" | "FLAT")}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
                 >
                   <option value="PERCENTAGE">Percentage (%)</option>
@@ -408,7 +408,7 @@ export default function ProviderCouponsPage() {
             {coupons.length === 0 ? (
               <div className="p-12 text-center rounded-3xl border border-[var(--border)] bg-[var(--surface)]">
                 <Tag className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2" />
-                <p className="text-xs text-[var(--text-secondary)] font-medium">You haven't generated any coupons yet</p>
+                <p className="text-xs text-[var(--text-secondary)] font-medium">You haven&apos;t generated any coupons yet</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -416,7 +416,7 @@ export default function ProviderCouponsPage() {
                   <div key={coupon.id} className="p-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-4 hover:shadow-sm transition-all">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold font-mono">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold font-sans tabular-nums">
                           {coupon.code}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${

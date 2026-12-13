@@ -2,8 +2,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { isUserAdmin } from "@/lib/providerAuth"
+import { z } from "zod"
+import { readJson } from "@/lib/http"
 
-// GET all dates for a package
+const createDateSchema = z.object({
+  startDate: z.string().min(1),
+  endDate: z.string().min(1),
+  spotsLeft: z.coerce.number().int().min(1).max(500),
+})
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -13,13 +21,15 @@ export async function GET(
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const { id } = await params
+    const isAdmin = isUserAdmin(session.user.role, session.user.email)
 
-    const provider = await prisma.provider.findUnique({ where: { userId: session.user.id } })
-    if (!provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 })
+    const provider = isAdmin
+      ? null
+      : await prisma.provider.findUnique({ where: { userId: session.user.id } })
+    if (!isAdmin && !provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 })
 
-    // Verify package belongs to provider
     const pkg = await prisma.package.findFirst({
-      where: { id, providerId: provider.id },
+      where: { id, deletedAt: null, ...(isAdmin ? {} : { providerId: provider!.id }) },
     })
     if (!pkg) return NextResponse.json({ error: "Package not found" }, { status: 404 })
 
@@ -35,7 +45,6 @@ export async function GET(
   }
 }
 
-// POST add a new date
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -44,27 +53,45 @@ export async function POST(
     const session = await auth()
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-    const { id } = await params
-    const { startDate, endDate, spotsLeft } = await req.json()
+    const parsedBody = await readJson(req)
+    if (!parsedBody.ok) return parsedBody.response
 
-    if (!startDate || !endDate || !spotsLeft) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    const parsed = createDateSchema.safeParse(parsedBody.data)
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Missing or invalid date fields" }, { status: 400 })
     }
 
-    const provider = await prisma.provider.findUnique({ where: { userId: session.user.id } })
-    if (!provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 })
+    const startDate = new Date(parsed.data.startDate)
+    const endDate = new Date(parsed.data.endDate)
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate < startDate
+    ) {
+      return NextResponse.json({ error: "Invalid startDate or endDate" }, { status: 400 })
+    }
+
+    const { id } = await params
+    const isAdmin = isUserAdmin(session.user.role, session.user.email)
+
+    const provider = isAdmin
+      ? null
+      : await prisma.provider.findUnique({ where: { userId: session.user.id } })
+    if (!isAdmin && (!provider || provider.status !== "VERIFIED")) {
+      return NextResponse.json({ error: "Provider not verified" }, { status: 403 })
+    }
 
     const pkg = await prisma.package.findFirst({
-      where: { id, providerId: provider.id },
+      where: { id, deletedAt: null, ...(isAdmin ? {} : { providerId: provider!.id }) },
     })
     if (!pkg) return NextResponse.json({ error: "Package not found" }, { status: 404 })
 
     const date = await prisma.availableDate.create({
       data: {
         packageId: id,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        spotsLeft: parseInt(spotsLeft),
+        startDate,
+        endDate,
+        spotsLeft: parsed.data.spotsLeft,
         isAvailable: true,
       },
     })

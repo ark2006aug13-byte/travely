@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma"
+import { prisma } from "./prisma"
 
 interface ValidationParams {
   packageId: string
@@ -7,15 +7,42 @@ interface ValidationParams {
   platform?: string
 }
 
+export type CheckoutPlanType = "full" | "lock999"
+
+export interface CheckoutPricingParams {
+  packageId: string
+  userId: string
+  travelers: number
+  pricePerPerson: number
+  couponCode?: string
+  bankOfferId?: string
+  applyWallet?: boolean
+  planType?: CheckoutPlanType
+  includeTaxes?: boolean
+  country?: string
+  departureStartDate?: Date | string
+}
+
 export interface DiscountBreakdown {
   basePrice: number
+  fullPayDiscount: number
   promoDiscount: number
   bankOfferDiscount: number
   walletOffset: number
   platformFee: number
+  gstAmount: number
+  tcsAmount: number
   grandTotal: number
+  planType: CheckoutPlanType
+  depositAmount: number
+  payableNow: number
+  balanceDue: number
+  balanceDueDate: string | null
+  isInternational: boolean
   couponId?: string
   bankOfferId?: string
+  couponError?: string
+  bankOfferError?: string
 }
 
 /**
@@ -159,84 +186,165 @@ export async function validateCoupon(
 }
 
 /**
- * Calculates itemized pricing breakdown for checkout based on coupon, bank offers, and wallets.
+ * Calculates itemized pricing breakdown for checkout based on plan type, coupon, bank offers, taxes, and wallets.
  */
-export async function calculateCheckoutPricing(params: {
-  packageId: string
-  userId: string
-  travelers: number
-  pricePerPerson: number
-  couponCode?: string
-  bankOfferId?: string
-  applyWallet?: boolean
-}): Promise<DiscountBreakdown> {
-  const basePrice = params.pricePerPerson * params.travelers
+export async function calculateCheckoutPricing(
+  params: CheckoutPricingParams
+): Promise<DiscountBreakdown> {
+  const planType: CheckoutPlanType =
+    params.planType === "lock999" ? "lock999" : "full"
+  const taxesEnabled =
+    params.planType !== undefined || Boolean(params.includeTaxes)
+
+  const basePrice = Math.max(0, params.pricePerPerson * params.travelers)
   const platformFee = Math.round(basePrice * 0.02) // 2% platform fee
+  let fullPayDiscount =
+    taxesEnabled && planType === "full" && basePrice >= 1500 ? 1500 : 0
 
   let promoDiscount = 0
   let couponId: string | undefined
+  let couponError: string | undefined
+  let couponStackingAllowed = true
 
-  // 1. Process Promo Code
+  // 1. Process Promo Code first so stackingAllowed governs fullPayDiscount & bankOfferDiscount
   if (params.couponCode) {
     const valRes = await validateCoupon(params.couponCode, params.userId, {
       packageId: params.packageId,
       subtotal: basePrice,
     })
-    if (valRes.success && valRes.discountAmount) {
-      promoDiscount = valRes.discountAmount
-      couponId = valRes.coupon?.id
+    if (valRes.success && valRes.coupon) {
+      couponStackingAllowed = valRes.coupon.stackingAllowed
+      if (!couponStackingAllowed) {
+        fullPayDiscount = 0
+      }
+      const subtotalAfterPlan = Math.max(0, basePrice - fullPayDiscount)
+      promoDiscount = Math.min(valRes.discountAmount ?? 0, subtotalAfterPlan)
+      couponId = valRes.coupon.id
+    } else {
+      couponError = valRes.error || "Invalid coupon code"
     }
   }
 
-  const subtotalAfterPromo = Math.max(0, basePrice - promoDiscount)
+  const subtotalAfterPlan = Math.max(0, basePrice - fullPayDiscount)
+  const subtotalAfterPromo = Math.max(0, subtotalAfterPlan - promoDiscount)
 
   let bankOfferDiscount = 0
   let bankOfferId: string | undefined
+  let bankOfferError: string | undefined
 
-  // 2. Process Bank Offer
-  if (params.bankOfferId && subtotalAfterPromo > 0) {
-    const bankOffer = await prisma.bankOffer.findUnique({
-      where: { id: params.bankOfferId },
-    })
+  // 2. Process Bank Offer (disallowed when a non-stackable coupon is applied)
+  if (params.bankOfferId) {
+    if (couponId && !couponStackingAllowed) {
+      bankOfferDiscount = 0
+      bankOfferId = undefined
+    } else if (subtotalAfterPromo > 0) {
+      const bankOffer = await prisma.bankOffer.findUnique({
+        where: { id: params.bankOfferId },
+      })
 
-    if (
-      bankOffer &&
-      bankOffer.isActive &&
-      new Date() >= bankOffer.startDate &&
-      new Date() <= bankOffer.endDate &&
-      subtotalAfterPromo >= Number(bankOffer.minBookingValue)
-    ) {
-      bankOfferDiscount = (subtotalAfterPromo * Number(bankOffer.discountPercent)) / 100
-      bankOfferDiscount = Math.min(bankOfferDiscount, Number(bankOffer.maxDiscountCap))
-      bankOfferId = bankOffer.id
+      if (
+        bankOffer &&
+        bankOffer.isActive &&
+        new Date() >= bankOffer.startDate &&
+        new Date() <= bankOffer.endDate &&
+        subtotalAfterPromo >= Number(bankOffer.minBookingValue)
+      ) {
+        bankOfferDiscount =
+          (subtotalAfterPromo * Number(bankOffer.discountPercent)) / 100
+        bankOfferDiscount = Math.min(
+          bankOfferDiscount,
+          Number(bankOffer.maxDiscountCap),
+          subtotalAfterPromo
+        )
+        bankOfferId = bankOffer.id
+      } else {
+        bankOfferError = "Selected bank offer is invalid or ineligible"
+      }
+    } else {
+      bankOfferError = "Selected bank offer is ineligible for zero-subtotal booking"
     }
   }
 
   const subtotalAfterBank = Math.max(0, subtotalAfterPromo - bankOfferDiscount)
 
-  let walletOffset = 0
+  // 3. Process Taxes (5% GST + 5% TCS for international non-India packages)
+  let country = params.country
+  if (taxesEnabled && !country) {
+    const pkg = await prisma.package.findUnique({
+      where: { id: params.packageId },
+      select: { country: true },
+    })
+    country = pkg?.country || "India"
+  }
+  const isInternational = Boolean(
+    country &&
+      country.trim().length > 0 &&
+      country.trim().toLowerCase() !== "india"
+  )
+  const gstAmount = taxesEnabled ? Math.round(subtotalAfterBank * 0.05) : 0
+  const tcsAmount =
+    taxesEnabled && isInternational ? Math.round(subtotalAfterBank * 0.05) : 0
 
-  // 3. Process Wallet Balance
-  if (params.applyWallet && subtotalAfterBank > 0) {
+  const totalBeforeWallet =
+    subtotalAfterBank + gstAmount + tcsAmount + platformFee
+
+  // 4. Plan Split & Wallet Balance
+  const rawDeposit =
+    taxesEnabled && planType === "lock999"
+      ? Math.min(999, totalBeforeWallet)
+      : totalBeforeWallet
+
+  let walletOffset = 0
+  if (params.applyWallet && rawDeposit > 0) {
     const wallet = await prisma.wallet.findUnique({
       where: { userId: params.userId },
     })
     if (wallet && Number(wallet.balance) > 0) {
-      walletOffset = Math.min(Number(wallet.balance), subtotalAfterBank)
+      walletOffset = Math.min(Number(wallet.balance), rawDeposit)
     }
   }
 
-  const finalSubtotal = Math.max(0, subtotalAfterBank - walletOffset)
-  const grandTotal = finalSubtotal + platformFee
+  const grandTotal = Math.max(0, totalBeforeWallet - walletOffset)
+  const depositAmount =
+    taxesEnabled && planType === "lock999" ? rawDeposit : grandTotal
+  const payableNow =
+    taxesEnabled && planType === "lock999"
+      ? Math.max(0, depositAmount - walletOffset)
+      : grandTotal
+  const balanceDue =
+    taxesEnabled && planType === "lock999"
+      ? Math.max(0, totalBeforeWallet - depositAmount)
+      : 0
+
+  let balanceDueDate: string | null = null
+  if (taxesEnabled && planType === "lock999" && params.departureStartDate) {
+    const depDate = new Date(params.departureStartDate)
+    if (!Number.isNaN(depDate.getTime())) {
+      const due = new Date(depDate.getTime() - 15 * 24 * 60 * 60 * 1000)
+      const now = new Date()
+      balanceDueDate = (due > now ? due : now).toISOString()
+    }
+  }
 
   return {
     basePrice,
+    fullPayDiscount,
     promoDiscount,
     bankOfferDiscount,
     walletOffset,
     platformFee,
+    gstAmount,
+    tcsAmount,
     grandTotal,
+    planType,
+    depositAmount,
+    payableNow,
+    balanceDue,
+    balanceDueDate,
+    isInternational,
     couponId,
     bankOfferId,
+    couponError,
+    bankOfferError,
   }
 }

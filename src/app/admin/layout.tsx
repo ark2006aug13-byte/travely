@@ -1,15 +1,8 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
-import Link from "next/link"
-import { LayoutDashboard, Users, Building2, Package, ShieldCheck, Tag } from "lucide-react"
-
-const navItems = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/providers", label: "Providers", icon: Building2 },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/packages", label: "Packages", icon: Package },
-  { href: "/admin/coupons", label: "Coupons", icon: Tag },
-]
+import AdminTopBar from "@/components/admin/AdminTopBar"
+import AdminSidebar from "@/components/admin/AdminSidebar"
+import { isAdminRole } from "@/lib/authRoles"
 
 export default async function AdminLayout({
   children,
@@ -17,41 +10,23 @@ export default async function AdminLayout({
   children: React.ReactNode
 }) {
   const session = await auth()
-  if (!session?.user?.id) redirect("/login")
-  if (session.user.role !== "ADMIN") redirect("/")
+  if (!session?.user?.id) redirect("/login?callbackUrl=/admin/overview")
+
+  if (!isAdminRole(session.user.role)) {
+    redirect("/")
+  }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] pt-16">
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="hidden md:flex flex-col w-60 fixed left-0 top-24 bottom-0 border-r border-[var(--border)] bg-[var(--bg)] p-4">
-          <div className="mb-6 px-3 py-3 rounded-xl bg-[var(--danger-soft)] border border-[color:var(--danger-border)]">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[var(--danger)]" />
-              <p className="text-[var(--danger)] font-semibold text-sm">Admin Panel</p>
-            </div>
-            <p className="text-[var(--text-muted)] text-xs mt-1">{session.user.email}</p>
-          </div>
+    <div className="min-h-screen bg-[var(--bg)] flex flex-col font-sans antialiased text-[var(--text)] selection:bg-[var(--accent)] selection:text-white">
+      {/* ── DEDICATED ADMIN TOP BAR (60px Sticky Header) ── */}
+      <AdminTopBar user={session.user} />
 
-          <nav className="space-y-1 flex-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-all text-sm font-medium"
-              >
-                <item.icon className="w-4 h-4" />
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+      <div className="flex flex-1 relative">
+        {/* ── FIXED LEFT SIDEBAR (240px) & MOBILE RESPONSIVE STRIP ── */}
+        <AdminSidebar />
 
-          <Link href="/" className="flex items-center gap-2 px-3 py-2.5 text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-xs transition-colors">
-            ← Back to Travely
-          </Link>
-        </aside>
-
-        <main className="flex-1 md:ml-60 p-6 min-h-screen">
+        {/* ── MAIN CONTENT CONTAINER (High-craft Enterprise Surface) ── */}
+        <main className="flex-1 md:ml-[240px] p-4 sm:p-6 lg:p-8 min-h-[calc(100vh-60px)] bg-[var(--bg)]">
           {children}
         </main>
       </div>

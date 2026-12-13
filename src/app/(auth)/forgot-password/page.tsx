@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -68,12 +69,18 @@ export default function ForgotPasswordPage() {
 
           {!sent ? (
             <div className="space-y-6">
+              <Link href="/" className="inline-flex items-center gap-2.5 group mb-2">
+                <Image src="/logo-icon.png" alt="travely." width={32} height={32} className="h-8 w-auto object-contain group-hover:scale-105 transition-transform" />
+                <span className="text-2xl font-black font-heading tracking-tight text-[var(--text)]">
+                  travely<span className="text-[var(--accent)]">.</span>
+                </span>
+              </Link>
               <div className="space-y-3">
                 <h1 className="text-3xl font-bold text-[var(--text)] font-heading leading-tight">
                   Forgot password?
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
-                  No worries. Enter your email and we'll send you a secure link to reset it.
+                  No worries. Enter your email and we&apos;ll send you a secure link to reset it.
                 </p>
               </div>
 
@@ -129,7 +136,7 @@ export default function ForgotPasswordPage() {
               
               <div className="pt-6 border-t border-[var(--border)] mt-6">
                 <p className="text-[var(--text-muted)] text-xs">
-                  Didn't receive it? Check your spam folder or{" "}
+                  Didn&apos;t receive it? Check your spam folder or{" "}
                   <button
                     onClick={() => setSent(false)}
                     className="text-[var(--accent)] font-semibold hover:text-[var(--accent-hover)] transition-colors underline-offset-2 hover:underline"

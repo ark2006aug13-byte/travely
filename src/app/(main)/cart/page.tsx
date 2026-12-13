@@ -2,13 +2,14 @@
 
 import { useCart } from "@/context/CartWishlistContext"
 import Link from "next/link"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect } from "react"
-import { ShoppingBag, ArrowRight, Trash2, Calendar, Users, ShieldCheck, ArrowLeft } from "lucide-react"
+import { ShoppingBag, ArrowRight, Trash2, Calendar, ShieldCheck, ArrowLeft } from "lucide-react"
 
 export default function CartPage() {
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const router = useRouter()
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export default function CartPage() {
                   >
                     {/* Item Image */}
                     <div className="w-full md:w-44 h-32 rounded-2xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0 relative">
-                      <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                      <Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 100vw, 176px" unoptimized className="object-cover" />
                       <div className="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[10px] font-bold">
                         {item.durationDays} Days
                       </div>

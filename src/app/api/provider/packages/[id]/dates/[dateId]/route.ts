@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { isUserAdmin } from "@/lib/providerAuth"
 
 export async function DELETE(
   req: NextRequest,
@@ -12,17 +13,28 @@ export async function DELETE(
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const { id, dateId } = await params
+    const isAdmin = isUserAdmin(session.user.role, session.user.email)
 
-    const provider = await prisma.provider.findUnique({ where: { userId: session.user.id } })
-    if (!provider) return NextResponse.json({ error: "Provider not found" }, { status: 404 })
+    const provider = isAdmin
+      ? null
+      : await prisma.provider.findUnique({ where: { userId: session.user.id } })
+    if (!isAdmin && (!provider || provider.status !== "VERIFIED")) {
+      return NextResponse.json(
+        { error: "Forbidden: Verified provider access required" },
+        { status: 403 }
+      )
+    }
 
-    // Verify package belongs to provider
     const pkg = await prisma.package.findFirst({
-      where: { id, providerId: provider.id },
+      where: { id, ...(isAdmin ? {} : { providerId: provider!.id }) },
     })
     if (!pkg) return NextResponse.json({ error: "Package not found" }, { status: 404 })
 
-    // Check no confirmed bookings use this date
+    const date = await prisma.availableDate.findFirst({
+      where: { id: dateId, packageId: id },
+    })
+    if (!date) return NextResponse.json({ error: "Date not found" }, { status: 404 })
+
     const bookings = await prisma.booking.findFirst({
       where: {
         availableDateId: dateId,
@@ -33,7 +45,7 @@ export async function DELETE(
     if (bookings) {
       return NextResponse.json(
         { error: "Cannot delete a date with active bookings" },
-        { status: 400 }
+        { status: 409 }
       )
     }
 

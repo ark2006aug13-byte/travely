@@ -2,6 +2,7 @@
 // Place it in the "Left: Main Content" column, after Reviews section, before Provider Info.
 
 import Link from "next/link"
+import Image from "next/image"
 import { ArrowRight } from "lucide-react"
 
 type PackageStory = {
@@ -24,9 +25,9 @@ export default function PackageStoriesSection({ stories }: { stories: PackageSto
         {stories.map((story) => (
           <Link key={story.id} href={`/stories/${story.slug}`}
             className="group rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent-border-strong)] transition-all">
-            <div className="h-36 overflow-hidden bg-[var(--surface-2)]">
-              <img src={story.coverImage} alt={story.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div className="relative h-36 overflow-hidden bg-[var(--surface-2)]">
+              <Image src={story.coverImage} alt={story.title} fill unoptimized
+                className="object-cover group-hover:scale-105 transition-transform duration-300" />
             </div>
             <div className="p-4">
               <h3 className="text-[var(--text)] font-semibold text-sm mb-1 line-clamp-1 group-hover:text-[var(--accent)] transition-colors">

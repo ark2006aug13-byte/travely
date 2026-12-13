@@ -2,13 +2,14 @@
 
 import { useWishlist } from "@/context/CartWishlistContext"
 import Link from "next/link"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useEffect } from "react"
-import { Heart, ArrowRight, Trash2, Clock, Star, ArrowLeft } from "lucide-react"
+import { Heart, ArrowRight, Trash2, Star, ArrowLeft } from "lucide-react"
 
 export default function WishlistPage() {
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const router = useRouter()
 
   useEffect(() => {
@@ -61,10 +62,13 @@ export default function WishlistPage() {
                 
                 {/* Image */}
                 <div className="relative h-48 overflow-hidden bg-[var(--surface-2)] shrink-0">
-                  <img
+                  <Image
                     src={pkg.image}
                     alt={pkg.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   
                   {/* Remove Button Overlay */}
@@ -79,7 +83,7 @@ export default function WishlistPage() {
                   {/* Rating Badge */}
                   <div className="absolute top-4 left-4 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[10px] font-bold">
                     <Star className="w-3 h-3 text-[var(--warning)] fill-[var(--warning)]" />
-                    <span>{pkg.avgRating.toFixed(1)}</span>
+                    <span>{(pkg.avgRating ?? 4.8).toFixed(1)}</span>
                   </div>
                 </div>
 
@@ -100,7 +104,7 @@ export default function WishlistPage() {
                     <div>
                       <p className="text-[var(--text-muted)] text-[9px] font-bold uppercase tracking-wider">Starting from</p>
                       <p className="text-[var(--text)] font-bold text-base leading-none mt-0.5">
-                        {formatPrice(pkg.pricePerPerson)}
+                        {formatPrice(Number(pkg.pricePerPerson ?? pkg.price ?? 0))}
                       </p>
                     </div>
 

@@ -1,10 +1,22 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
-import { 
-  ArrowLeft, Copy, Check, Share2, Users, Wallet, Clock, Gift, Info
+import {
+  ArrowLeft,
+  Copy,
+  Check,
+  Share2,
+  Users,
+  Wallet,
+  Clock,
+  Gift,
+  Info,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
 } from "lucide-react"
+import { formatINR } from "@/components/ui/PriceDisplay"
 
 interface ReferredUser {
   id: string
@@ -21,280 +33,472 @@ interface ReferralData {
   referrals: ReferredUser[]
 }
 
-const WhatsAppIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-current">
-    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.457L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.963C16.488 1.98 14.029.953 11.536.953c-5.447 0-9.875 4.372-9.88 9.802-.002 2.042.532 4.032 1.549 5.793L2.2 21.8l5.427-1.405c1.61.88 3.378 1.34 5.163 1.341z"></path>
-  </svg>
-)
-
 export default function ReferralDashboard() {
   const [data, setData] = useState<ReferralData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [copied, setCopied] = useState(false)
-  const [showToast, setShowToast] = useState(false)
+  const [authRequired, setAuthRequired] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
+  const [toastMessage, setToastMessage] = useState("")
+  const [showTermsModal, setShowTermsModal] = useState(false)
 
-  useEffect(() => {
-    async function fetchReferrals() {
-      try {
-        const res = await fetch("/api/user/referrals")
-        if (!res.ok) {
-          throw new Error("Failed to load referral details")
-        }
-        const json = await res.json()
-        setData(json)
-      } catch (err: any) {
-        setError(err.message || "Something went wrong")
-      } finally {
-        setLoading(false)
+  const fetchReferrals = useCallback(async () => {
+    setLoading(true)
+    setError("")
+    setAuthRequired(false)
+    try {
+      const res = await fetch("/api/user/referrals")
+      if (res.status === 401) {
+        setAuthRequired(true)
+        setData(null)
+        return
       }
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => null)) as { error?: string } | null
+        throw new Error(errJson?.error || "Failed to load referral details")
+      }
+      const json = (await res.json()) as ReferralData
+      setData(json)
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load referral details right now."
+      )
+    } finally {
+      setLoading(false)
     }
-
-    fetchReferrals()
   }, [])
 
-  const getReferralLink = () => {
-    if (!data?.referralCode) return ""
-    return `${window.location.origin}/signup?ref=${data.referralCode}`
+  useEffect(() => {
+    const run = async () => {
+      await Promise.resolve()
+      await fetchReferrals()
+    }
+    void run()
+  }, [fetchReferrals])
+
+  const referralCode = data?.referralCode || ""
+  const referralLink =
+    referralCode && typeof window !== "undefined"
+      ? `${window.location.origin}/signup?ref=${referralCode}`
+      : referralCode
+        ? `https://travely.com/signup?ref=${referralCode}`
+        : ""
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(""), 3000)
   }
 
-  const copyLinkToClipboard = async () => {
-    const link = getReferralLink()
+  // T14: Copy Code with Toast "Code copied"
+  const handleCopyCode = async () => {
+    if (!referralCode) return
     try {
-      await navigator.clipboard.writeText(link)
-      setCopied(true)
-      setShowToast(true)
-      setTimeout(() => setCopied(false), 2000)
-      setTimeout(() => setShowToast(false), 3000)
-    } catch (err) {
-      console.error("Failed to copy link:", err)
+      await navigator.clipboard.writeText(referralCode)
+      setCopiedCode(true)
+      showToast("Code copied to clipboard!")
+      setTimeout(() => setCopiedCode(false), 2000)
+    } catch {
+      showToast("Failed to copy code")
     }
   }
 
-  const shareOnWhatsApp = () => {
-    const link = getReferralLink()
-    const text = `Join me on Travely to explore amazing travel packages! Sign up using my referral link and get ₹250 instantly in your wallet: ${link}`
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer")
+  // T14: Copy Link with Toast
+  const handleCopyLink = async () => {
+    if (!referralLink) return
+    try {
+      await navigator.clipboard.writeText(referralLink)
+      setCopiedLink(true)
+      showToast("Referral link copied!")
+      setTimeout(() => setCopiedLink(false), 2000)
+    } catch {
+      showToast("Failed to copy link")
+    }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center pt-24">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-[var(--text-secondary)] font-semibold">Loading referrals...</p>
-        </div>
-      </div>
-    )
+  // T14: Web Share API with clipboard fallback
+  const handleWebShare = async () => {
+    if (!referralCode || !referralLink) return
+    const shareData = {
+      title: "Join me on Travely!",
+      text: `Sign up using my code ${referralCode} and get ₹250 in your Travely wallet instantly for your next trip!`,
+      url: referralLink,
+    }
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share(shareData)
+        showToast("Shared successfully!")
+      } catch (err: unknown) {
+        if (!(err instanceof Error && err.name === "AbortError")) {
+          handleCopyLink()
+        }
+      }
+    } else {
+      handleCopyLink()
+    }
   }
 
-  if (error || !data) {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] pt-24">
-        <div className="max-w-md mx-auto px-6 py-8 text-center bg-[var(--surface)] border border-[var(--border)] rounded-3xl mt-12 shadow-sm">
-          <p className="text-4xl mb-3">⚠️</p>
-          <h2 className="text-lg font-bold text-[var(--text)] font-heading">Failed to load referrals</h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 mb-6">{error || "User session not active."}</p>
-          <Link href="/login" className="px-6 py-2.5 rounded-full bg-[var(--accent)] text-white text-xs font-bold hover:bg-[var(--accent-hover)] transition-all">
-            Log In
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
-  const completedCount = data.referrals.filter(r => r.status === "COMPLETED").length
-  const pendingCount = data.referrals.filter(r => r.status === "PENDING").length
+  // Calculate Metrics
+  const successfulReferrals = data?.referrals.filter((r) => r.status === "COMPLETED") || []
+  const pendingReferrals = data?.referrals.filter((r) => r.status === "PENDING") || []
+  const totalEarned = successfulReferrals.reduce((sum, r) => sum + r.rewardAmount, 0)
+  const pendingRewards = pendingReferrals.reduce((sum, r) => sum + r.rewardAmount, 0)
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] pt-24 pb-20">
-      <div className="max-w-5xl mx-auto px-6 py-8 space-y-8">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pt-6 pb-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
         
-        {/* Header */}
-        <div className="space-y-4">
-          <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors font-semibold">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
+        {/* Top Back Navigation */}
+        <div className="flex items-center justify-between">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-blue-600 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Dashboard</span>
           </Link>
-          <div>
-            <h1 className="text-4xl font-bold text-[var(--text)] font-heading">Refer & Earn</h1>
-            <p className="text-[var(--text-secondary)] mt-1">Invite your friends to Travely and earn travel credits!</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowTermsModal(true)}
+            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <Info className="w-3.5 h-3.5" />
+            <span>Terms & Conditions</span>
+          </button>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] flex items-center justify-center text-[var(--accent)] flex-shrink-0">
-              <Wallet className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--text-secondary)] font-medium">Wallet Balance</p>
-              <p className="text-2xl font-bold text-[var(--text)] font-heading mt-0.5">₹{data.walletBalance.toLocaleString("en-IN")}</p>
-            </div>
+        {/* ── T14(b): HERO BAND: "Earn ₹500 per referral" ── */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white p-6 sm:p-10 shadow-xl">
+          {/* Ambient Glow Orbs */}
+          <div className="absolute -top-12 -right-12 w-64 h-64 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-extrabold uppercase tracking-wider">
+              <Gift className="w-3.5 h-3.5" />
+              <span>Travely Referral Program</span>
+            </span>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-heading tracking-tight leading-tight">
+              Earn ₹500 per referral
+            </h1>
+
+            <p className="text-sm sm:text-base text-white/90 leading-relaxed font-medium">
+              Invite friends to Travely! They receive <span className="font-bold text-cyan-200">₹250 wallet credit</span> on signup, and you earn <span className="font-bold text-cyan-200">₹500 cash reward</span> automatically once they complete their first trip.
+            </p>
+          </div>
+        </section>
+
+        {/* ── T14(b): 3-STEP HOW IT WORKS ── */}
+        <section className="space-y-4">
+          <div className="text-center sm:text-left">
+            <h2 className="text-xl font-black font-heading tracking-tight text-slate-900 dark:text-white">
+              How It Works
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Three simple steps to unlock unlimited travel credits
+            </p>
           </div>
 
-          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-600 flex-shrink-0">
-              <Check className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--text-secondary)] font-medium">Successful Referrals</p>
-              <p className="text-2xl font-bold text-[var(--text)] font-heading mt-0.5">{completedCount}</p>
-            </div>
-          </div>
-
-          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--warning-soft)] flex items-center justify-center text-[var(--warning)] flex-shrink-0">
-              <Clock className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--text-secondary)] font-medium">Pending Referrals</p>
-              <p className="text-2xl font-bold text-[var(--text)] font-heading mt-0.5">{pendingCount}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Link Sharing & Rules Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Share Box */}
-          <div className="lg:col-span-7 p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm space-y-6">
-            <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-[var(--text)] font-heading flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[var(--accent)]" /> Your Referral Link
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Share this link with your friends. They will get ₹250 in their wallet when they sign up, and you will earn ₹500 once they complete their first booking payment!
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Step 1 */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3 relative overflow-hidden group">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 font-black flex items-center justify-center text-sm shadow-xs">
+                01
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Share Your Code
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Send your unique referral code or link to friends, family, or travel buddies across WhatsApp & social media.
               </p>
             </div>
 
-            {/* Input field copy action */}
-            <div className="flex gap-2.5">
-              <input
-                type="text"
-                readOnly
-                value={getReferralLink()}
-                className="flex-1 px-4 py-3 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-secondary)] text-xs font-semibold focus:outline-none"
-              />
+            {/* Step 2 */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3 relative overflow-hidden group">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 font-black flex items-center justify-center text-sm shadow-xs">
+                02
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Friend Gets ₹250
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                When they sign up with your link, ₹250 wallet credit is automatically added to their account for their first booking.
+              </p>
+            </div>
+
+            {/* Step 3 */}
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3 relative overflow-hidden group">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 font-black flex items-center justify-center text-sm shadow-xs">
+                03
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                You Get ₹500
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                As soon as their first vacation trip is completed, ₹500 is credited straight into your wallet with zero fees.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── T14(b): REFERRAL CODE BOX + SHARE BUTTONS ── */}
+        {loading ? (
+          <section className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm flex items-center justify-center gap-3 text-xs font-semibold text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+            <span>Loading your personal referral code...</span>
+          </section>
+        ) : authRequired ? (
+          <section className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Sign in to unlock your referral code
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Log in to your Travely account to generate your invite code and track wallet rewards.
+              </p>
+            </div>
+            <Link
+              href="/login?callbackUrl=/dashboard/referrals"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 transition self-start sm:self-auto"
+            >
+              Sign In
+            </Link>
+          </section>
+        ) : error ? (
+          <section className="p-6 rounded-3xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchReferrals}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer self-start sm:self-auto"
+            >
+              Retry
+            </button>
+          </section>
+        ) : (
+        <section className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Your Personal Referral Code
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Share this code or your unique link directly
+              </p>
+            </div>
+
+            {/* Web Share Button */}
+            <button
+              type="button"
+              onClick={handleWebShare}
+              disabled={!referralCode}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-blue-600/20 active:scale-95 transition cursor-pointer self-start sm:self-auto"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>Share Invite</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Code Box */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                  Referral Code
+                </span>
+                <span className="text-lg font-black font-sans tabular-nums text-blue-600 dark:text-blue-400 tracking-widest">
+                  {referralCode}
+                </span>
+              </div>
               <button
-                onClick={copyLinkToClipboard}
-                className="px-4 py-3 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] hover:bg-[var(--surface-3)] text-[var(--text)] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-600 text-xs font-bold transition cursor-pointer shadow-2xs"
               >
-                {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-[var(--text-secondary)]" />}
-                <span>{copied ? "Copied" : "Copy"}</span>
+                {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedCode ? "Copied" : "Copy Code"}</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Link Box */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <div className="min-w-0 pr-3">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                  Invite Link
+                </span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate block">
+                  {referralLink}
+                </span>
+              </div>
               <button
-                onClick={shareOnWhatsApp}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-[#25d366] hover:bg-[#20ba59] text-white text-xs font-bold transition-all cursor-pointer shadow-sm"
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-600 text-xs font-bold transition cursor-pointer shrink-0 shadow-2xs"
               >
-                <WhatsAppIcon />
-                <span>Share via WhatsApp</span>
-              </button>
-
-              <button
-                onClick={copyLinkToClipboard}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border border-[var(--border)] hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)] text-xs font-bold transition-all cursor-pointer"
-              >
-                <Share2 className="w-4 h-4" />
-                <span>Copy Invite Link</span>
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedLink ? "Copied" : "Copy Link"}</span>
               </button>
             </div>
           </div>
+        </section>
+        )}
 
-          {/* How it works */}
-          <div className="lg:col-span-5 p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm space-y-5">
-            <h2 className="text-base font-bold text-[var(--text)] font-heading flex items-center gap-2">
-              <Info className="w-4 h-4 text-[var(--accent)]" /> How it works
-            </h2>
-            <div className="space-y-4">
-              {[
-                { step: "1", title: "Share Invite Link", desc: "Send your unique referral link to friends who aren't on Travely yet." },
-                { step: "2", title: "They Join & Earn ₹250", desc: "When they sign up with your code, they get ₹250 wallet credit instantly." },
-                { step: "3", title: "You Get ₹500 Reward", desc: "Once they complete their first successful booking payment, ₹500 is credited to your wallet!" },
-              ].map((item) => (
-                <div key={item.step} className="flex gap-3">
-                  <div className="w-6 h-6 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
-                    {item.step}
+        {/* ── T14(b): SUMMARY CARDS (Total earned, Pending, Successful referrals) ── */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Card 1: Total Earned */}
+          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center shrink-0">
+              <Wallet className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-black font-heading text-slate-900 dark:text-white">
+                {formatINR(totalEarned)}
+              </p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                Total Earned
+              </p>
+            </div>
+          </div>
+
+          {/* Card 2: Pending Rewards */}
+          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center shrink-0">
+              <Clock className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-black font-heading text-slate-900 dark:text-white">
+                {formatINR(pendingRewards)}
+              </p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                Pending Rewards
+              </p>
+            </div>
+          </div>
+
+          {/* Card 3: Successful Referrals */}
+          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center shrink-0">
+              <Users className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-black font-heading text-slate-900 dark:text-white">
+                {successfulReferrals.length}
+              </p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                Successful Referrals
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── REFERRAL ACTIVITY TABLE ── */}
+        <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Referred Friends Activity
+            </h3>
+            <span className="text-xs text-slate-500">
+              {data?.referrals.length || 0} total invites
+            </span>
+          </div>
+
+          {(!data?.referrals || data.referrals.length === 0) ? (
+            <div className="py-12 text-center space-y-2 text-slate-400">
+              <Users className="w-10 h-10 mx-auto opacity-40" />
+              <p className="text-xs font-semibold">No referrals yet</p>
+              <p className="text-[11px]">Share your link above and start earning ₹500 per booking!</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {data.referrals.map((user) => (
+                <div key={user.id} className="py-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {user.name[0]?.toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        {user.name}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Joined on {new Date(user.dateJoined).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-[var(--text)]">{item.title}</h3>
-                    <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 leading-relaxed">{item.desc}</p>
+
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        user.status === "COMPLETED"
+                          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 border border-emerald-200 dark:border-emerald-900"
+                          : "bg-amber-50 dark:bg-amber-950/60 text-amber-600 border border-amber-200 dark:border-amber-900"
+                      }`}
+                    >
+                      {user.status === "COMPLETED" ? "Earned ₹500" : "Pending Trip"}
+                    </span>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-
-        </div>
-
-        {/* Referrals History */}
-        <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm space-y-5">
-          <div>
-            <h2 className="text-lg font-bold text-[var(--text)] font-heading flex items-center gap-2">
-              <Users className="w-5 h-5 text-[var(--accent)]" /> Referral History
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">Track your referrals and reward status</p>
-          </div>
-
-          {data.referrals.length === 0 ? (
-            <div className="text-center py-12 border border-dashed border-[var(--border)] rounded-2xl bg-[var(--bg)]">
-              <Users className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2" />
-              <p className="text-xs text-[var(--text-secondary)] font-medium">You haven't referred anyone yet</p>
-              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Share your link above to get started!</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-[10px] uppercase font-bold text-[var(--text-secondary)] tracking-wider">
-                    <th className="py-3 px-4">Friend</th>
-                    <th className="py-3 px-4">Joined Date</th>
-                    <th className="py-3 px-4">Your Reward</th>
-                    <th className="py-3 px-4 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)] text-xs text-[var(--text)]">
-                  {data.referrals.map((ref) => (
-                    <tr key={ref.id} className="hover:bg-[var(--surface-2)]/30 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold">{ref.name}</div>
-                        <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">{ref.email}</div>
-                      </td>
-                      <td className="py-3.5 px-4 text-[var(--text-secondary)] font-medium">
-                        {new Date(ref.dateJoined).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                      </td>
-                      <td className="py-3.5 px-4 font-semibold text-[var(--accent)]">
-                        ₹{ref.rewardAmount.toLocaleString("en-IN")}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold ${
-                          ref.status === "COMPLETED" 
-                            ? "bg-[var(--success-soft)] text-[var(--success)] border-[color:var(--success-border)]"
-                            : ref.status === "PENDING"
-                            ? "bg-[var(--warning-soft)] text-[var(--warning)] border-[color:var(--warning-border)]"
-                            : "bg-[var(--surface-2)] text-[var(--text-secondary)] border-[var(--border)]"
-                        }`}>
-                          {ref.status === "COMPLETED" ? "Successful" : ref.status === "PENDING" ? "Pending Book" : "Expired"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
-        </div>
+        </section>
 
       </div>
 
-      {/* Toast Notification */}
-      {showToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[#0d1b2f] text-white dark:bg-[#f6fbff] dark:text-[#0d1b2f] px-5 py-3.5 rounded-2xl shadow-[var(--shadow-lg)] border border-white/10 dark:border-black/10 animate-in slide-in-from-bottom-4 duration-300 font-sans text-xs font-bold">
-          <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-          <span>Referral link copied to clipboard!</span>
+      {/* ── TOAST NOTIFICATION ── */}
+      {toastMessage && (
+        <div className="fixed bottom-20 md:bottom-8 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl flex items-center gap-2 border border-slate-800 animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* ── TERMS & CONDITIONS MODAL ── */}
+      {showTermsModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setShowTermsModal(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Referral Program Terms & Conditions
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowTermsModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 leading-relaxed max-h-[350px] overflow-y-auto">
+              <p>1. <strong>Eligibility:</strong> All registered Travely travelers in good standing can refer friends.</p>
+              <p>2. <strong>Referee Benefit:</strong> The referred friend receives ₹250 instant wallet credits upon signing up with a valid referral link or code.</p>
+              <p>3. <strong>Referrer Reward:</strong> The referrer receives ₹500 cash credits into their Travely wallet upon the successful completion of the referee&apos;s first booking (minimum booking value ₹5,000).</p>
+              <p>4. <strong>Wallet Usage:</strong> Wallet credits can be used up to 100% on any hotel or tour package booking on Travely.</p>
+              <p>5. <strong>Non-Transferable:</strong> Referral rewards cannot be exchanged for physical cash or transferred to other user accounts.</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowTermsModal(false)}
+              className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs"
+            >
+              I Understand
+            </button>
+          </div>
         </div>
       )}
     </div>

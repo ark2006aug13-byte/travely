@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
-  ArrowLeft, Plus, Percent, Tag, Settings, DollarSign,
-  Check, Pause, Play, Save, FileText, Loader2, Sparkles, HelpCircle
+  ArrowLeft, Plus, Tag, Settings, DollarSign,
+  Pause, Play, Save, FileText, Loader2, Sparkles, HelpCircle
 } from "lucide-react"
 
 interface Coupon {
@@ -31,18 +31,6 @@ interface Coupon {
   budgetSpent: number
 }
 
-interface BankOffer {
-  id: string
-  bankName: string
-  title: string
-  discountPercent: number
-  maxDiscountCap: number
-  minBookingValue: number
-  startDate: string
-  endDate: string
-  isActive: boolean
-}
-
 interface CommissionAdjustment {
   id: string
   bookingId: string
@@ -65,20 +53,14 @@ interface CommissionAdjustment {
   }
 }
 
-interface SystemSetting {
-  key: string
-  value: string
-}
-
 export default function AdminCouponsPage() {
   const [activeTab, setActiveTab] = useState<"coupons" | "offers" | "commissions" | "settings">("coupons")
   const [coupons, setCoupons] = useState<Coupon[]>([])
-  const [bankOffers, setBankOffers] = useState<BankOffer[]>([])
   const [commissions, setCommissions] = useState<CommissionAdjustment[]>([])
-  const [settings, setSettings] = useState<SystemSetting[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
+  const [successMessage, setSuccessMessage] = useState("")
 
   // Form states for Coupon Creation
   const [code, setCode] = useState("")
@@ -91,7 +73,7 @@ export default function AdminCouponsPage() {
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
   const [usageLimitTotal, setUsageLimitTotal] = useState("")
-  const [usageLimitPerUser, setUsageLimitPerUser] = useState("1")
+  const usageLimitPerUser = "1"
   const [firstBookingOnly, setFirstBookingOnly] = useState(false)
   const [budgetCap, setBudgetCap] = useState("")
   const [stackingAllowed, setStackingAllowed] = useState(false)
@@ -110,17 +92,16 @@ export default function AdminCouponsPage() {
       if (!res.ok) throw new Error("Failed to retrieve admin details")
       const json = await res.json()
       setCoupons(json.coupons || [])
-      setBankOffers(json.bankOffers || [])
       setCommissions(json.commissionAdjustments || [])
-      setSettings(json.systemSettings || [])
 
-      const policy = json.systemSettings.find((s: any) => s.key === "COMMISSION_POLICY")?.value
+      const settingsList = (json.systemSettings || []) as Array<{ key: string; value: string }>
+      const policy = settingsList.find((s) => s.key === "COMMISSION_POLICY")?.value
       if (policy) setCommissionPolicy(policy)
 
-      const ceiling = json.systemSettings.find((s: any) => s.key === "MAX_PROVIDER_DISCOUNT_PERCENT")?.value
+      const ceiling = settingsList.find((s) => s.key === "MAX_PROVIDER_DISCOUNT_PERCENT")?.value
       if (ceiling) setMaxProviderDiscount(ceiling)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load admin details")
     } finally {
       setLoading(false)
     }
@@ -173,8 +154,8 @@ export default function AdminCouponsPage() {
       setStackingAllowed(false)
 
       await fetchData()
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create coupon")
     } finally {
       setSubmitting(false)
     }
@@ -190,13 +171,14 @@ export default function AdminCouponsPage() {
       })
       if (!res.ok) throw new Error("Failed to toggle status")
       await fetchData()
-    } catch (err: any) {
-      alert(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to toggle status")
     }
   }
 
   const handleSaveSettings = async () => {
     setError("")
+    setSuccessMessage("")
     setSubmitting(true)
     try {
       const res = await fetch("/api/admin/coupons", {
@@ -209,11 +191,15 @@ export default function AdminCouponsPage() {
           ]
         })
       })
-      if (!res.ok) throw new Error("Failed to update system configurations")
-      alert("Settings updated successfully!")
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error || "Failed to update system configurations")
+      }
+      setSuccessMessage("Settings updated successfully!")
+      setTimeout(() => setSuccessMessage(""), 4000)
       await fetchData()
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update system configurations")
     } finally {
       setSubmitting(false)
     }
@@ -251,7 +237,7 @@ export default function AdminCouponsPage() {
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as "coupons" | "commissions" | "settings")}
               className={`pb-4 text-sm font-semibold transition-all flex items-center gap-2 border-b-2 cursor-pointer ${
                 activeTab === tab.id
                   ? "border-[var(--accent)] text-[var(--accent)]"
@@ -264,10 +250,15 @@ export default function AdminCouponsPage() {
           ))}
         </div>
 
-        {/* Error Alert */}
+        {/* Error & Success Alerts */}
         {error && (
           <div className="p-4 rounded-xl border border-[color:var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)] text-xs font-semibold">
             {error}
+          </div>
+        )}
+        {successMessage && (
+          <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+            {successMessage}
           </div>
         )}
 
@@ -322,7 +313,7 @@ export default function AdminCouponsPage() {
                   <label className="text-xs text-[var(--text-secondary)] font-medium">Type</label>
                   <select
                     value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as any)}
+                    onChange={(e) => setDiscountType(e.target.value as "PERCENTAGE" | "FLAT")}
                     className="w-full px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs text-[var(--text)] focus:outline-none"
                   >
                     <option value="PERCENTAGE">Percentage (%)</option>
@@ -457,7 +448,7 @@ export default function AdminCouponsPage() {
                     <div key={coupon.id} className="p-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-between gap-4 hover:shadow-sm transition-all">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold font-mono">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold font-sans tabular-nums">
                             {coupon.code}
                           </span>
                           <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
@@ -531,7 +522,7 @@ export default function AdminCouponsPage() {
                   <tbody className="divide-y divide-[var(--border)] text-xs text-[var(--text)]">
                     {commissions.map((c) => (
                       <tr key={c.id} className="hover:bg-[var(--surface-2)]/30 transition-colors">
-                        <td className="py-3.5 px-4 font-mono font-medium">{c.bookingId.slice(0, 8)}...</td>
+                        <td className="py-3.5 px-4 font-sans tabular-nums font-medium">{c.bookingId.slice(0, 8)}...</td>
                         <td className="py-3.5 px-4 font-semibold">{c.provider.businessName}</td>
                         <td className="py-3.5 px-4">₹{Number(c.originalPrice).toLocaleString()}</td>
                         <td className="py-3.5 px-4 text-[var(--danger)]">-₹{Number(c.discountAmount).toLocaleString()}</td>
@@ -562,7 +553,9 @@ export default function AdminCouponsPage() {
               <div className="space-y-1.5">
                 <label className="text-xs text-[var(--text)] font-semibold flex items-center gap-1.5">
                   Platform Commission Policy
-                  <HelpCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" title="How platform commissions are calculated on provider-funded discounts." />
+                  <span title="How platform commissions are calculated on provider-funded discounts.">
+                    <HelpCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  </span>
                 </label>
                 <select
                   value={commissionPolicy}

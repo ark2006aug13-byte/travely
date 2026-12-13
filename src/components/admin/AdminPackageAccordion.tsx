@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { ChevronDown, ChevronUp, MapPin, Clock, Star, Users, Calendar, Mail, Eye } from "lucide-react"
 
 type Booking = {
@@ -61,9 +62,9 @@ export default function AdminPackageAccordion({ pkg }: { pkg: Package }) {
         className="flex gap-4 p-5 cursor-pointer hover:bg-[var(--surface)] transition-all"
         onClick={() => setOpen(!open)}
       >
-        <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
+        <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-[var(--surface-2)] flex-shrink-0">
           {pkg.images[0] && (
-            <img src={pkg.images[0]} alt={pkg.title} className="w-full h-full object-cover" />
+            <Image src={pkg.images[0]} alt={pkg.title} fill unoptimized className="object-cover" />
           )}
         </div>
 
@@ -121,9 +122,9 @@ export default function AdminPackageAccordion({ pkg }: { pkg: Package }) {
                   <div className="flex items-start justify-between gap-3">
                     {/* User Info */}
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[var(--accent-soft)] border border-[color:var(--accent-border)] flex items-center justify-center overflow-hidden flex-shrink-0">
+                      <div className="relative w-9 h-9 rounded-full bg-[var(--accent-soft)] border border-[color:var(--accent-border)] flex items-center justify-center overflow-hidden flex-shrink-0">
                         {booking.user.image ? (
-                          <img src={booking.user.image} alt="" className="w-full h-full object-cover rounded-full" />
+                          <Image src={booking.user.image} alt="" fill unoptimized className="object-cover rounded-full" />
                         ) : (
                           <span className="text-[var(--accent)] font-bold text-sm">
                             {booking.user.name?.[0]?.toUpperCase() ?? "U"}
